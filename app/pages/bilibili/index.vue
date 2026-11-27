@@ -161,10 +161,22 @@ function parseRecentAuthors(raw: string | null): RecentAuthorItem[] {
   }
 }
 
+// 关键词同步到地址栏 ?q=，首页搜索跳过来、从 UP 主页返回时都能还原结果
+const route = useRoute()
+const router = useRouter()
+
+function routeKeyword(): string {
+  const raw = route.query.q
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
 async function searchAuthors() {
   const keyword = searchQuery.value.trim()
   if (!keyword || searchPending.value) {
     return
+  }
+  if (routeKeyword() !== keyword) {
+    router.replace({ query: { ...route.query, q: keyword } })
   }
   searchPending.value = true
   searchError.value = null
@@ -204,11 +216,19 @@ watch(searchQuery, (value) => {
     searchResults.value = []
     searchError.value = null
     hasSearched.value = false
+    if (routeKeyword()) {
+      const { q: _q, ...rest } = route.query
+      router.replace({ query: rest })
+    }
   }
 })
 
-
 onMounted(() => {
+  const keyword = routeKeyword()
+  if (keyword) {
+    searchQuery.value = keyword
+    searchAuthors()
+  }
   if (!import.meta.client || !globalThis.localStorage) {
     return
   }

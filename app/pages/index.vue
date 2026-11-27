@@ -30,6 +30,24 @@ useSeoMeta({
   title: '首页',
 })
 
+const searchQuery = ref('')
+const quickLinks = [
+  { label: '粉丝总榜', desc: '粉丝数最多的 50 位 UP 主', to: '/bilibili/rank' },
+  { label: '涨粉榜', desc: '近 7 日粉丝增长最多', to: '/bilibili/rank/rate7/desc' },
+  { label: '掉粉榜', desc: '近 7 日粉丝流失最多', to: '/bilibili/rank/rate7/asc' },
+  { label: '观测者榜', desc: '站内用户按经验值排名', to: '/rank' },
+  { label: '关于本站', desc: '致观测者的一封公开信', to: '/open-letter' },
+]
+
+// 首页只负责把关键词带到搜索页，结果在 /bilibili 展示
+function submitSearch() {
+  const q = searchQuery.value.trim()
+  if (!q) {
+    return
+  }
+  navigateTo({ path: '/bilibili', query: { q } })
+}
+
 let app: import('pixi.js').Application | null = null
 let live2dModel: import('@jannchie/pixi-live2d-display/cubism4').Live2DModel | null = null
 let resizeHandler: (() => void) | null = null
@@ -547,29 +565,48 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex w-full flex-col">
-  <header class="flex flex-col gap-4 border-b border-[var(--auxline-line)] px-[var(--zr-gutter)] py-8 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <h1 class="text-3xl font-semibold leading-tight tracking-tight">
+  <!-- 左：标题、搜索、常用入口；右：看板娘。窄屏上下排，看板娘在后 -->
+  <div class="zr-home">
+  <section class="zr-home-intro">
+    <header>
+      <h1 class="zr-page-title">
         ZeroRoku
       </h1>
-      <p class="mt-1 text-[13px] text-[var(--auxline-fg-muted)]">
-        06 数据观测站 · 记录 B 站 UP 主的粉丝变化
+      <p class="zr-page-sub">
+        06 数据观测站 · 持续记录 B 站 UP 主的粉丝变化
       </p>
-    </div>
-    <div class="flex flex-wrap gap-1">
-      <AuxlineBtn to="/bilibili" size="sm" variant="contrast">
-        搜索 UP 主
-      </AuxlineBtn>
-      <AuxlineBtn to="/bilibili/rank" size="sm">
-        粉丝排行
-      </AuxlineBtn>
-      <AuxlineBtn to="/open-letter" size="sm">
-        关于本站
-      </AuxlineBtn>
-    </div>
-  </header>
-  <div class="relative h-[70vh] w-full overflow-hidden">
+    </header>
+    <form class="mt-8" role="search" @submit.prevent="submitSearch">
+      <label class="zr-search">
+        <span class="i-heroicons-magnifying-glass h-[18px] w-[18px] shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
+        <input
+          v-model="searchQuery"
+          type="search"
+          autocomplete="off"
+          placeholder="搜索 UP 主昵称或 MID"
+          aria-label="搜索 UP 主"
+        >
+        <AuxlineBtn type="submit" variant="contrast" :disabled="searchQuery.trim().length === 0">
+          搜索
+        </AuxlineBtn>
+      </label>
+    </form>
+    <nav class="zr-home-links" aria-label="常用入口">
+      <NuxtLink
+        v-for="item in quickLinks"
+        :key="item.to"
+        :to="item.to"
+        class="zr-home-link"
+      >
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="text-sm font-medium">{{ item.label }}</span>
+          <span class="truncate text-xs text-[var(--auxline-fg-muted)]">{{ item.desc }}</span>
+        </span>
+        <span class="i-heroicons-chevron-right h-4 w-4 shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
+      </NuxtLink>
+    </nav>
+  </section>
+  <div class="zr-home-stage">
     <div class="pointer-events-none absolute inset-0 z-0">
       <div v-if="logEnabled" class="w-full max-h-[46rem] overflow-hidden">
         <div class="flex flex-col gap-0 px-[var(--zr-gutter)] py-6 font-mono text-xs leading-5 text-[var(--auxline-fg-muted)] opacity-60">
@@ -603,3 +640,21 @@ onBeforeUnmount(() => {
   </div>
   </div>
 </template>
+
+<style>
+/* 首页两栏：左栏 440 定宽放文字与入口，右栏放看板娘；整体至少撑满首屏 */
+.zr-home { display: flex; flex-direction: column; min-height: calc(100vh - var(--zr-header-h) - 57px); }
+.zr-home-intro { display: flex; flex-direction: column; padding: 40px var(--zr-gutter) 32px; }
+.zr-home-stage { position: relative; flex: 1; min-height: 60vh; overflow: hidden; border-top: 1px solid var(--auxline-line); }
+.zr-home-links { display: flex; flex-direction: column; margin-top: 32px; border-top: 1px solid var(--auxline-line); }
+.zr-home-link {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; margin: 0 -12px;
+  border-bottom: 1px solid var(--auxline-line); border-radius: 0; transition: background-color .15s;
+}
+.zr-home-link:hover { background: var(--auxline-bg-emphasis); }
+@media (min-width: 1024px) {
+  .zr-home { flex-direction: row; }
+  .zr-home-intro { width: 440px; flex: none; padding-top: 56px; border-right: 1px solid var(--auxline-line); }
+  .zr-home-stage { min-height: 0; border-top: 0; }
+}
+</style>

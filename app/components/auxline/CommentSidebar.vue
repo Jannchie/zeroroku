@@ -57,9 +57,8 @@ const isSubmitting = ref(false)
 const canSubmit = computed(() => {
   return isLoggedIn.value && commentDraft.value.trim().length > 0 && !isSubmitting.value
 })
-const inputPlaceholder = computed(() => {
-  return isLoggedIn.value ? '写下你的评论…' : '登录后可评论'
-})
+const inputPlaceholder = '写下你的评论…'
+const loginLink = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath || '/')}`)
 
 const countFormatter = new Intl.NumberFormat('zh-CN')
 const skeletonRows = Array.from({ length: 8 }, (_, index) => index)
@@ -131,7 +130,18 @@ onMounted(() => {
         本页 {{ path }}
       </p>
     </div>
+    <!-- 未登录不摆一个禁用的输入框，只给一行登录入口 -->
+    <div
+      v-if="!isLoggedIn"
+      class="flex items-center justify-between gap-2 border-b border-[var(--auxline-line)] px-5 pb-4"
+    >
+      <span class="text-xs text-[var(--auxline-fg-muted)]">登录后参与讨论</span>
+      <AuxlineBtn :to="loginLink" size="sm" variant="contrast">
+        登录
+      </AuxlineBtn>
+    </div>
     <form
+      v-else
       class="flex flex-col gap-2 border-b border-[var(--auxline-line)] px-5 pb-4"
       @submit.prevent="submitComment"
     >
@@ -139,14 +149,14 @@ onMounted(() => {
         v-model="commentDraft"
         :placeholder="inputPlaceholder"
         :maxlength="MAX_CONTENT_LENGTH"
-        :disabled="!isLoggedIn || isSubmitting"
+        :disabled="isSubmitting"
         rows="3"
         class="w-full resize-none rounded-lg border border-[var(--auxline-line-strong)] bg-[var(--auxline-bg)] px-3 py-2 text-[13px]
           text-[var(--auxline-fg)] outline-none transition-colors focus:border-[var(--auxline-fg-muted)] disabled:cursor-not-allowed disabled:opacity-60"
       />
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs text-[var(--auxline-fg-muted)]">
-          {{ isLoggedIn ? `最多 ${MAX_CONTENT_LENGTH} 字` : '登录后可评论' }}
+          {{ commentDraft.length > 0 ? `${commentDraft.length} / ${MAX_CONTENT_LENGTH}` : `最多 ${MAX_CONTENT_LENGTH} 字` }}
         </span>
         <AuxlineBtn
           type="submit"

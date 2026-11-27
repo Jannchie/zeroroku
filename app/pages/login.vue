@@ -135,19 +135,18 @@ async function signInWithPassword() {
 </script>
 
 <template>
-  <section class="flex flex-col items-center gap-4 px-5 pb-16">
-    <AuxlinePageHeader title="登录" variant="plain" />
+  <AuxlineAuthPanel title="登录" subtitle="登录后可观测 UP 主、发表评论并累积积分">
     <form
-      class="w-full max-w-sm flex flex-col gap-3"
+      class="zr-auth-form"
       @submit.prevent="signInWithPassword"
     >
-      <p v-if="resetSuccessMessage" class="text-xs text-green-600">
+      <p v-if="resetSuccessMessage" class="zr-auth-note text-[var(--zr-success)]">
         {{ resetSuccessMessage }}
       </p>
-      <p v-else-if="verifiedSuccessMessage" class="text-xs text-green-600">
+      <p v-else-if="verifiedSuccessMessage" class="zr-auth-note text-[var(--zr-success)]">
         {{ verifiedSuccessMessage }}
       </p>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         邮箱
         <input
           v-model="email"
@@ -156,53 +155,50 @@ async function signInWithPassword() {
           class="zr-input w-full"
         >
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
-        密码
+      <div class="zr-field">
+        <span class="flex items-baseline justify-between">
+          <label for="login-password">密码</label>
+          <NuxtLink to="/forgot-password" class="zr-auth-link">忘记密码？</NuxtLink>
+        </span>
         <input
+          id="login-password"
           v-model="password"
           type="password"
           autocomplete="current-password"
           class="zr-input w-full"
           @keydown.enter.exact.prevent="signInWithPassword"
         >
-      </label>
+      </div>
+      <p v-if="credentialError" class="zr-auth-note text-[var(--zr-danger)]">
+        {{ credentialError }}
+      </p>
       <AuxlineBtn
         type="submit"
         variant="contrast"
+        size="lg"
         :loading="isCredentialSigningIn"
         :disabled="!email || !password"
       >
-        邮箱登录
+        登录
       </AuxlineBtn>
-      <span v-if="credentialError" class="text-xs text-red-600">
-        {{ credentialError }}
-      </span>
-      <NuxtLink
-        to="/forgot-password"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
-      >
-        忘记密码
-      </NuxtLink>
-      <NuxtLink
-        :to="`/register?redirect=${encodeURIComponent(redirectTarget)}`"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
-      >
-        还没有账号？去注册
-      </NuxtLink>
     </form>
-    <div class="flex w-full max-w-sm items-center gap-3 pt-2 auxline-label text-[var(--auxline-fg-muted)]">
-      <span class="h-px flex-1 bg-[var(--auxline-line)]" aria-hidden="true" />
+    <div class="zr-auth-divider" aria-hidden="true">
       或
-      <span class="h-px flex-1 bg-[var(--auxline-line)]" aria-hidden="true" />
     </div>
     <AuxlineBtn
+      size="lg"
+      class="zr-auth-alt"
       :loading="isSocialSigningIn"
       @click="signInWithGithub"
     >
-      第三方登录
+      使用 GitHub 登录
     </AuxlineBtn>
-    <span v-if="socialError" class="text-xs text-red-600">
+    <p v-if="socialError" class="zr-auth-note text-[var(--zr-danger)]">
       {{ socialError }}
-    </span>
-  </section>
+    </p>
+    <p class="zr-auth-foot">
+      还没有账号？
+      <NuxtLink :to="`/register?redirect=${encodeURIComponent(redirectTarget)}`" class="zr-auth-link-strong">注册</NuxtLink>
+    </p>
+  </AuxlineAuthPanel>
 </template>

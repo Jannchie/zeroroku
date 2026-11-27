@@ -117,16 +117,15 @@ async function submitResetPassword(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col items-center gap-4 px-5 pb-16">
-    <AuxlinePageHeader title="重置密码" variant="plain" />
+  <AuxlineAuthPanel title="重置密码">
     <form
-      class="w-full max-w-sm flex flex-col gap-3"
+      class="zr-auth-form"
       @submit.prevent="submitResetPassword"
     >
       <p class="text-xs text-[var(--auxline-fg-muted)]">
         请输入新的登录密码。重置后其他会话会自动失效。
       </p>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         新密码
         <input
           v-model="newPassword"
@@ -137,7 +136,7 @@ async function submitResetPassword(): Promise<void> {
           @input="onPasswordInput"
         >
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         确认新密码
         <input
           v-model="confirmPassword"
@@ -151,6 +150,7 @@ async function submitResetPassword(): Promise<void> {
       <AuxlineBtn
         type="submit"
         variant="contrast"
+        size="lg"
         :loading="isSubmitting"
         :disabled="!canSubmit"
       >
@@ -164,10 +164,10 @@ async function submitResetPassword(): Promise<void> {
       </p>
       <NuxtLink
         to="/forgot-password"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
+        class="zr-auth-link"
       >
         重新发送邮件
       </NuxtLink>
     </form>
-  </section>
+  </AuxlineAuthPanel>
 </template>

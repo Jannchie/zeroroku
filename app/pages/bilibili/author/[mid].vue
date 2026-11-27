@@ -861,21 +861,21 @@ onMounted(() => {
     </header>
 
     <template v-if="pending">
-      <div class="grid grid-cols-1 border-b border-[var(--auxline-line)] sm:grid-cols-3">
+      <div class="grid grid-cols-3 border-b border-[var(--auxline-line)]">
         <div v-for="index in 3" :key="index" class="zr-stat">
           <span class="h-3 w-12 rounded bg-[var(--auxline-bg-emphasis)]" />
-          <span class="mt-2 h-7 w-32 rounded bg-[var(--auxline-bg-emphasis)]" />
+          <span class="mt-2 h-7 w-full max-w-32 rounded bg-[var(--auxline-bg-emphasis)]" />
         </div>
       </div>
     </template>
     <template v-else-if="author">
       <!-- 三个数字：粉丝 / 7 日 / 1 日，格子之间一条竖线 -->
-      <div class="grid grid-cols-1 border-b border-[var(--auxline-line)] sm:grid-cols-3">
+      <div class="grid grid-cols-3 border-b border-[var(--auxline-line)]">
         <div v-for="item in infoRows" :key="item.label" class="zr-stat">
           <span class="zr-stat-label">{{ item.label }}</span>
           <span class="zr-stat-value">{{ item.value }}</span>
           <span v-if="showRankingSkeleton" aria-hidden="true">
-            <span class="block h-3 w-28 rounded bg-[var(--auxline-bg-emphasis)]" />
+            <span class="block h-3 w-full max-w-28 rounded bg-[var(--auxline-bg-emphasis)]" />
           </span>
           <span v-else-if="item.meta" class="zr-stat-meta">{{ item.meta }}</span>
         </div>
@@ -911,14 +911,14 @@ onMounted(() => {
           />
         </div>
         <div class="overflow-x-auto">
-          <div class="min-w-[520px]">
-            <div ref="historyTableHeaderRef" class="zr-table-head grid-cols-4">
+          <div class="min-w-[340px]">
+            <div ref="historyTableHeaderRef" class="zr-table-head zr-cols-history">
               <span v-for="item in historyHeaders" :key="item.key" :class="item.align">
                 {{ item.label }}
               </span>
             </div>
             <template v-if="historyPending">
-              <div v-for="index in historySkeletonRows" :key="index" class="zr-table-row grid-cols-4">
+              <div v-for="index in historySkeletonRows" :key="index" class="zr-table-row zr-cols-history">
                 <span
                   v-for="cellIndex in 4"
                   :key="cellIndex"
@@ -931,7 +931,7 @@ onMounted(() => {
               暂无历史数据
             </p>
             <template v-else>
-              <div v-for="row in pagedHistory" :key="row.id" class="zr-table-row grid-cols-4">
+              <div v-for="row in pagedHistory" :key="row.id" class="zr-table-row zr-cols-history">
                 <span class="whitespace-nowrap text-left text-[var(--auxline-fg-2)]">{{ formatTimestamp(row.createdAt) }}</span>
                 <span class="text-right">{{ formatCount(row.fans) }}</span>
                 <span class="text-right" :class="deltaClass(row.rate7)">{{ formatDelta(row.rate7) }}</span>

@@ -101,13 +101,12 @@ async function register(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col items-center gap-4 px-5 pb-16">
-    <AuxlinePageHeader title="注册" subtitle="创建账号后需要先验证邮箱" />
+  <AuxlineAuthPanel title="注册" subtitle="创建账号后需要先验证邮箱">
     <form
-      class="w-full max-w-sm flex flex-col gap-3"
+      class="zr-auth-form"
       @submit.prevent="register"
     >
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         用户名
         <input
           v-model="name"
@@ -117,7 +116,7 @@ async function register(): Promise<void> {
           @input="clearFeedback"
         >
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         邮箱
         <input
           v-model="email"
@@ -127,7 +126,7 @@ async function register(): Promise<void> {
           @input="clearFeedback"
         >
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         密码
         <input
           v-model="password"
@@ -137,7 +136,7 @@ async function register(): Promise<void> {
           @input="clearFeedback"
         >
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         确认密码
         <input
           v-model="confirmPassword"
@@ -150,6 +149,7 @@ async function register(): Promise<void> {
       <AuxlineBtn
         type="submit"
         variant="contrast"
+        size="lg"
         :loading="isSubmitting"
         :disabled="!canSubmit"
       >
@@ -158,12 +158,10 @@ async function register(): Promise<void> {
       <p v-if="errorMessage" class="text-xs text-red-600">
         {{ errorMessage }}
       </p>
-      <NuxtLink
-        :to="`/login?redirect=${encodeURIComponent(redirectTarget)}`"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
-      >
-        已有账号？去登录
-      </NuxtLink>
     </form>
-  </section>
+    <p class="zr-auth-foot">
+      已有账号？
+      <NuxtLink :to="`/login?redirect=${encodeURIComponent(redirectTarget)}`" class="zr-auth-link-strong">登录</NuxtLink>
+    </p>
+  </AuxlineAuthPanel>
 </template>

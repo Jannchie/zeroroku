@@ -74,16 +74,15 @@ async function requestPasswordReset(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col items-center gap-4 px-5 pb-16">
-    <AuxlinePageHeader title="找回密码" variant="plain" />
+  <AuxlineAuthPanel title="找回密码">
     <form
-      class="w-full max-w-sm flex flex-col gap-3"
+      class="zr-auth-form"
       @submit.prevent="requestPasswordReset"
     >
       <p class="text-xs text-[var(--auxline-fg-muted)]">
         输入登录邮箱，我们会向该邮箱发送一封重置密码邮件。
       </p>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         邮箱
         <input
           v-model="email"
@@ -96,6 +95,7 @@ async function requestPasswordReset(): Promise<void> {
       <AuxlineBtn
         type="submit"
         variant="contrast"
+        size="lg"
         :loading="isSubmitting"
         :disabled="!canSubmit"
       >
@@ -109,10 +109,10 @@ async function requestPasswordReset(): Promise<void> {
       </p>
       <NuxtLink
         to="/login"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
+        class="zr-auth-link"
       >
         返回登录
       </NuxtLink>
     </form>
-  </section>
+  </AuxlineAuthPanel>
 </template>

@@ -57,17 +57,17 @@ const themeToggleLabel = computed(() => {
 const isSponsorsPage = computed(() => route.path.startsWith('/sponsors'))
 const showSponsorsAside = computed(() => !isSponsorsPage.value && showSponsorsSidebar.value)
 
-const navItems = computed(() => {
-  const authed = isLoggedIn.value
-  const items = [
-    { label: '首页', to: '/', disabled: false },
-    { label: '排行榜', to: '/rank', disabled: false },
-    { label: '个人', to: '/me', disabled: !authed },
-    { label: '哔哩哔哩', to: '/bilibili', disabled: false },
-    { label: '设置', to: '/settings', disabled: false },
-  ]
-  return items
-})
+// 主导航只放内容板块；个人、设置收进右上角账号菜单
+const navItems = [
+  { label: '首页', to: '/' },
+  { label: '哔哩哔哩', to: '/bilibili' },
+  { label: '观测者榜', to: '/rank' },
+]
+
+const accountMenuItems = [
+  { label: '个人资料', to: '/me', icon: 'i-heroicons-user-circle' },
+  { label: '设置', to: '/settings', icon: 'i-heroicons-cog-6-tooth' },
+]
 
 const onlineCountLabel = computed(() => {
   if (onlineCount.value === null) {
@@ -80,7 +80,7 @@ function isActiveRoute(to: string): boolean {
   if (to === '/') {
     return route.path === '/'
   }
-  return route.path.startsWith(to)
+  return route.path === to || route.path.startsWith(`${to}/`)
 }
 
 function formatAmount(value: number): string {
@@ -151,44 +151,28 @@ watch(
         <span class="hidden text-[15px] font-semibold tracking-tight sm:inline">ZeroRoku</span>
         <span class="hidden text-xs text-[var(--auxline-fg-muted)] lg:inline">06数据观测站</span>
       </NuxtLink>
-      <nav class="zr-nav flex min-w-0 items-center gap-1 overflow-x-auto px-2 sm:px-4" aria-label="主导航">
-        <AuxlineBtn
+      <nav class="zr-nav flex min-w-0 items-stretch gap-4 overflow-x-auto px-3 sm:gap-6 sm:px-6" aria-label="主导航">
+        <NuxtLink
           v-for="item in navItems"
           :key="item.to"
-          size="md"
           :to="item.to"
-          :disabled="item.disabled"
-          :variant="isActiveRoute(item.to) ? 'contrast' : 'solid'"
+          class="zr-nav-item"
           :aria-current="isActiveRoute(item.to) ? 'page' : undefined"
         >
           {{ item.label }}
-        </AuxlineBtn>
+        </NuxtLink>
       </nav>
     </template>
     <template #headerActions>
+      <!-- 侧栏放不下赞助列表时，用这个入口；说明和更新日志在页脚 -->
       <NuxtLink
         to="/sponsors"
-        class="zr-icon-btn hidden xl:inline-flex 2xl:hidden"
+        class="zr-icon-btn hidden sm:inline-flex"
+        :class="showSponsorsAside ? '2xl:hidden' : ''"
         aria-label="赞助者"
         title="赞助者"
       >
         <span class="i-heroicons-heart h-4 w-4" aria-hidden="true" />
-      </NuxtLink>
-      <NuxtLink
-        to="/open-letter"
-        class="zr-icon-btn hidden sm:inline-flex"
-        aria-label="说明"
-        title="说明"
-      >
-        <span class="i-heroicons-information-circle h-4 w-4" aria-hidden="true" />
-      </NuxtLink>
-      <NuxtLink
-        to="/changelog"
-        class="zr-icon-btn hidden sm:inline-flex"
-        aria-label="更新日志"
-        title="更新日志"
-      >
-        <span class="i-heroicons-document-text h-4 w-4" aria-hidden="true" />
       </NuxtLink>
       <button
         type="button"
@@ -200,8 +184,8 @@ watch(
       >
         <span class="h-4 w-4" :class="[themeIcon]" aria-hidden="true" />
       </button>
-      <span class="mx-1 h-5 w-px bg-[var(--auxline-line)]" aria-hidden="true" />
       <template v-if="isLoggedIn">
+        <span class="mx-1 h-5 w-px bg-[var(--auxline-line)]" aria-hidden="true" />
         <AuxlineMenu align="right">
           <template #trigger>
             <button
@@ -217,27 +201,50 @@ watch(
             </button>
           </template>
           <div class="flex flex-col p-1">
+            <NuxtLink
+              v-for="item in accountMenuItems"
+              :key="item.to"
+              :to="item.to"
+              class="zr-menu-item"
+            >
+              <span class="h-4 w-4" :class="item.icon" aria-hidden="true" />
+              {{ item.label }}
+            </NuxtLink>
+            <span class="my-1 h-px bg-[var(--auxline-line)]" aria-hidden="true" />
             <button
               type="button"
-              class="h-8 w-full rounded-md px-3 text-left text-[13px] text-[var(--auxline-fg-2)] hover:bg-[var(--auxline-bg-hover)] hover:text-[var(--auxline-fg)]"
+              class="zr-menu-item"
               @click="authClient.signOut()"
             >
+              <span class="i-heroicons-arrow-right-start-on-rectangle h-4 w-4" aria-hidden="true" />
               退出登录
             </button>
           </div>
         </AuxlineMenu>
       </template>
       <template v-else>
+        <NuxtLink
+          to="/settings"
+          class="zr-icon-btn hidden sm:inline-flex"
+          aria-label="设置"
+          title="设置"
+        >
+          <span class="i-heroicons-cog-6-tooth h-4 w-4" aria-hidden="true" />
+        </NuxtLink>
+        <span class="mx-1 h-5 w-px bg-[var(--auxline-line)]" aria-hidden="true" />
         <AuxlineBtn to="/login" size="sm">
           登录
         </AuxlineBtn>
-        <AuxlineBtn to="/register" size="sm" variant="contrast">
-          注册
-        </AuxlineBtn>
+        <!-- 窄屏只留登录，注册入口在登录页底部 -->
+        <span class="hidden sm:contents">
+          <AuxlineBtn to="/register" size="sm" variant="contrast">
+            注册
+          </AuxlineBtn>
+        </span>
       </template>
     </template>
     <template #main>
-      <!-- 主体三栏：赞助 | 内容 | 评论；两侧栏 sticky 在页头下方、各自滚动。窄于 xl 时侧栏收起，改成内容上方的两个入口 -->
+      <!-- 主体三栏：赞助 | 内容 | 评论；两侧栏 sticky 在页头下方、各自滚动。窄于 xl 时评论栏收起成右下角按钮，赞助入口在页头和页脚 -->
       <div class="flex w-full flex-1">
         <aside
           v-if="showSponsorsAside"
@@ -300,25 +307,6 @@ watch(
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
-          <div class="flex w-full gap-2 border-b border-[var(--auxline-line)] px-[var(--zr-gutter)] py-2 xl:hidden">
-            <AuxlineBtn
-              to="/sponsors"
-              size="sm"
-              class="flex-1"
-              :disabled="isSponsorsPage"
-            >
-              赞助者
-            </AuxlineBtn>
-            <AuxlineBtn
-              size="sm"
-              class="flex-1"
-              :aria-expanded="isMobileCommentOpen ? 'true' : 'false'"
-              aria-controls="mobile-comment-panel"
-              @click="openMobileCommentPanel"
-            >
-              评论
-            </AuxlineBtn>
-          </div>
           <div class="w-full flex-1">
             <slot />
           </div>
@@ -328,6 +316,18 @@ watch(
           <AuxlineCommentSidebar :limit="30" />
         </aside>
       </div>
+      <!-- 窄于 xl 时评论栏收起，右下角一个浮动按钮打开底部抽屉 -->
+      <button
+        v-if="!isMobileCommentOpen"
+        type="button"
+        class="zr-fab"
+        aria-haspopup="dialog"
+        aria-controls="mobile-comment-panel"
+        @click="openMobileCommentPanel"
+      >
+        <span class="i-heroicons-chat-bubble-left-right h-4 w-4" aria-hidden="true" />
+        评论
+      </button>
       <ClientOnly>
         <Teleport to=".auxline-root">
           <div
@@ -349,11 +349,16 @@ watch(
                 bg-[var(--auxline-bg)] pb-[env(safe-area-inset-bottom)]"
               @click.stop
             >
-              <div class="flex items-center justify-between border-b border-[var(--auxline-line)] px-4 py-2">
-                <span id="mobile-comment-panel-title" class="auxline-label text-[var(--auxline-fg-muted)]">评论</span>
-                <AuxlineBtn size="xs" type="button" @click="closeMobileCommentPanel">
-                  关闭
-                </AuxlineBtn>
+              <div class="flex items-center justify-between border-b border-[var(--auxline-line)] py-2 pl-5 pr-2">
+                <span id="mobile-comment-panel-title" class="text-[13px] font-medium text-[var(--auxline-fg-2)]">本页评论</span>
+                <button
+                  type="button"
+                  class="zr-icon-btn inline-flex"
+                  aria-label="关闭评论面板"
+                  @click="closeMobileCommentPanel"
+                >
+                  <span class="i-heroicons-x-mark h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
               <div id="mobile-comment-panel" class="min-h-0 flex-1 overflow-y-auto">
                 <AuxlineCommentSidebar :limit="30" />
@@ -364,18 +369,37 @@ watch(
       </ClientOnly>
     </template>
     <template #footer>
-      <p class="flex items-center justify-center gap-2 py-4 text-xs text-[var(--auxline-fg-muted)]">
-        <span aria-live="polite">在线 {{ onlineCountLabel }}</span>
-        <span aria-hidden="true">·</span>
-        <span>© {{ new Date().getFullYear() }} ZeroRoku</span>
-        <span aria-hidden="true">·</span>
-        <a
-          href="https://github.com/Jannchie/zeroroku"
-          target="_blank"
-          rel="noreferrer"
-          class="hover:text-[var(--auxline-fg)]"
-        >GitHub</a>
-      </p>
+      <!-- 页脚一行：左边在线人数与版权，右边站点链接 -->
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-[var(--zr-gutter)] pb-20 pt-4 text-xs xl:pb-4 text-[var(--auxline-fg-muted)]">
+        <p class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5" aria-live="polite">
+            <span class="h-1.5 w-1.5 rounded-full bg-[var(--zr-success)]" aria-hidden="true" />
+            在线 {{ onlineCountLabel }}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>© {{ new Date().getFullYear() }} ZeroRoku</span>
+        </p>
+        <nav class="flex items-center gap-4" aria-label="站点链接">
+          <NuxtLink to="/open-letter" class="hover:text-[var(--auxline-fg)]">
+            关于本站
+          </NuxtLink>
+          <NuxtLink to="/changelog" class="hover:text-[var(--auxline-fg)]">
+            更新日志
+          </NuxtLink>
+          <NuxtLink to="/sponsors" class="hover:text-[var(--auxline-fg)]">
+            赞助者
+          </NuxtLink>
+          <NuxtLink to="/settings" class="hover:text-[var(--auxline-fg)] sm:hidden">
+            设置
+          </NuxtLink>
+          <a
+            href="https://github.com/Jannchie/zeroroku"
+            target="_blank"
+            rel="noreferrer"
+            class="hover:text-[var(--auxline-fg)]"
+          >GitHub</a>
+        </nav>
+      </div>
     </template>
   </AuxlineRoot>
 </template>
@@ -386,6 +410,34 @@ watch(
 :root[data-scheme='dark'] .zr-logo-dark { display: block; }
 
 .zr-nav { scrollbar-width: none; }
+/* 主导航：跟页内标签栏同一套样式，当前项底部一条 2px 线压在页头分隔线上 */
+.zr-nav-item {
+  position: relative; display: inline-flex; flex: none; align-items: center; font-size: 14px;
+  color: var(--auxline-fg-muted); transition: color .15s;
+}
+.zr-nav-item:hover { color: var(--auxline-fg); }
+.zr-nav-item[aria-current='page'] { color: var(--auxline-fg); font-weight: 500; }
+.zr-nav-item[aria-current='page']::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--auxline-fg);
+}
+.zr-nav-item:focus-visible { outline: 2px solid var(--auxline-line-strong); outline-offset: -2px; border-radius: 4px; }
+
+.zr-menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border-radius: 6px;
+  font-size: 13px; text-align: left; color: var(--auxline-fg-2); white-space: nowrap; cursor: pointer;
+}
+.zr-menu-item:hover { color: var(--auxline-fg); background: var(--auxline-bg-hover); }
+.zr-menu-item > span { color: var(--auxline-fg-muted); }
+
+/* 右下角浮动按钮：只在评论栏收起时出现 */
+.zr-fab {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40;
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--auxline-line-strong); background: var(--auxline-bg); color: var(--auxline-fg);
+  font-size: 13px; font-weight: 500; box-shadow: var(--zr-shadow-pop); cursor: pointer; transition: background-color .15s;
+}
+.zr-fab:hover { background: var(--auxline-bg-hover); }
+@media (min-width: 1280px) { .zr-fab { display: none; } }
 .zr-nav::-webkit-scrollbar { display: none; }
 
 .zr-icon-btn {

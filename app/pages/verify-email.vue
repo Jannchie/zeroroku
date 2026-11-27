@@ -107,15 +107,14 @@ async function resendVerificationEmail(): Promise<void> {
 </script>
 
 <template>
-  <section class="flex flex-col items-center gap-4 px-5 pb-16">
-    <AuxlinePageHeader :title="pageTitle" :subtitle="pageSubtitle" />
-    <div class="w-full max-w-sm flex flex-col gap-3">
+  <AuxlineAuthPanel :title="pageTitle" :subtitle="pageSubtitle">
+    <div class="zr-auth-form">
       <p :class="isCompleteMode && !routeError ? 'text-xs text-green-600' : 'text-xs text-[var(--auxline-fg-muted)]'">
         {{ statusMessage }}
       </p>
 
       <template v-if="!isCompleteMode || routeError">
-        <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+        <label class="zr-field">
           邮箱
           <input
             v-model="email"
@@ -128,6 +127,7 @@ async function resendVerificationEmail(): Promise<void> {
         <AuxlineBtn
           type="button"
           variant="contrast"
+          size="lg"
           :loading="isSubmitting"
           :disabled="!canSubmit"
           @click="resendVerificationEmail"
@@ -145,16 +145,16 @@ async function resendVerificationEmail(): Promise<void> {
 
       <NuxtLink
         :to="loginPath"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
+        class="zr-auth-link"
       >
         返回登录
       </NuxtLink>
       <NuxtLink
         to="/register"
-        class="text-xs text-[var(--auxline-fg-muted)] underline underline-offset-2"
+        class="zr-auth-link"
       >
         返回注册
       </NuxtLink>
     </div>
-  </section>
+  </AuxlineAuthPanel>
 </template>

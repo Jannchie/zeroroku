@@ -173,19 +173,27 @@ input::placeholder, textarea::placeholder { color: var(--auxline-fg-muted); }
 .zr-table-row { min-height: 44px; padding: 0 var(--zr-gutter); border-bottom: 1px solid var(--auxline-line); font-size: 14px; }
 .zr-table-row:hover { background: var(--auxline-bg-emphasis); }
 
+/* 时间序列表：时间列吃掉剩余宽度，数字列定宽右对齐、挨在一起便于横向比较 */
+.zr-cols-history { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(88px, 140px)); }
+@media (max-width: 639px) {
+  .zr-cols-history { grid-template-columns: minmax(112px, 1fr) repeat(3, minmax(52px, 1fr)); gap: 8px; font-size: 13px; }
+}
+
 .zr-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px calc(var(--zr-gutter) - 10px); }
 
 /* ───────── 小部件 ───────── */
 
-/* 数字格：一行三格，格子之间一条竖线（窄屏改为横线） */
-.zr-stat { display: flex; flex-direction: column; gap: 6px; padding: 24px var(--zr-gutter); border-bottom: 1px solid var(--auxline-line); }
-.zr-stat:last-child { border-bottom: 0; }
+/* 数字格：一行三格，格子之间一条竖线；窄屏也并排，只缩小字号和内边距 */
+.zr-stat { display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 24px var(--zr-gutter); border-right: 1px solid var(--auxline-line); }
+.zr-stat:last-child { border-right: 0; }
 .zr-stat-label { font-size: 13px; color: var(--auxline-fg-muted); }
-.zr-stat-value { font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.zr-stat-value { font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
 .zr-stat-meta { font-size: 12px; color: var(--auxline-fg-muted); }
-@media (min-width: 640px) {
-  .zr-stat { border-bottom: 0; border-right: 1px solid var(--auxline-line); }
-  .zr-stat:last-child { border-right: 0; }
+@media (max-width: 639px) {
+  .zr-stat { gap: 4px; padding: 16px 12px; }
+  .zr-stat:first-child { padding-left: var(--zr-gutter); }
+  .zr-stat-label { font-size: 12px; }
+  .zr-stat-value { font-size: 20px; }
 }
 
 .zr-avatar {
@@ -206,4 +214,32 @@ input::placeholder, textarea::placeholder { color: var(--auxline-fg-muted); }
 }
 
 .zr-empty { padding: 56px var(--zr-gutter); text-align: center; font-size: 14px; color: var(--auxline-fg-muted); }
+
+/* 文字链接：正文里的次要跳转 */
+.zr-link { display: inline-flex; align-items: center; gap: 4px; color: var(--auxline-fg-2); transition: color .15s; }
+.zr-link:hover { color: var(--auxline-fg); }
+
+/* ───────── 表单页（登录 / 注册 / 找回密码） ───────── */
+
+/* 一列 360 宽，离页头 64；控件统一 40 高 */
+.zr-auth { display: flex; justify-content: center; padding: 64px var(--zr-gutter) 80px; }
+.zr-auth-inner { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 360px; }
+.zr-auth-head { margin-bottom: 8px; }
+.zr-auth-form { display: flex; flex-direction: column; gap: 16px; }
+.zr-auth-form > p { font-size: 13px; color: var(--auxline-fg-muted); }
+.zr-auth .zr-input { height: 40px; }
+.zr-auth .auxline-btn { width: 100%; }
+.zr-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--auxline-fg-2); }
+.zr-auth-note { font-size: 13px; }
+.zr-auth-link { font-size: 13px; font-weight: 400; color: var(--auxline-fg-muted); transition: color .15s; }
+.zr-auth-link:hover { color: var(--auxline-fg); }
+.zr-auth-link-strong { font-weight: 500; color: var(--auxline-fg); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--auxline-line-strong); }
+.zr-auth-link-strong:hover { text-decoration-color: currentColor; }
+.zr-auth-divider { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--auxline-fg-muted); }
+.zr-auth-divider::before, .zr-auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--auxline-line); }
+.zr-auth-alt { box-shadow: inset 0 0 0 1px var(--auxline-line-strong); }
+.zr-auth-foot { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--auxline-line); font-size: 13px; color: var(--auxline-fg-muted); text-align: center; }
+/* 次要链接（返回登录等）排成一行 */
+.zr-auth-form > .zr-auth-link { align-self: flex-start; }
+@media (max-width: 639px) { .zr-auth { padding-top: 40px; } }
 </style>
