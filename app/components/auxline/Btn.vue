@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-type AuxlineBtnVariant = 'solid' | 'contrast'
+type AuxlineBtnVariant = 'solid' | 'contrast' | 'outline'
 type AuxlineBtnSize = 'xs' | 'sm' | 'md' | 'lg'
 
 const props = withDefaults(defineProps<{
@@ -26,6 +26,8 @@ const baseClass = 'auxline-btn relative inline-flex items-center justify-center 
 const variantClasses: Record<AuxlineBtnVariant, string> = {
   solid: 'text-[var(--auxline-fg-2)] hover:text-[var(--auxline-fg)] hover:bg-[var(--auxline-bg-hover)]',
   contrast: 'auxline-btn-contrast text-[var(--auxline-fg)] bg-[var(--auxline-bg-emphasis)] hover:bg-[var(--auxline-bg-hover)]',
+  // 次要的整行按钮：没有底色，只有和 contrast 同一圈描边
+  outline: 'auxline-btn-outline text-[var(--auxline-fg-2)] hover:text-[var(--auxline-fg)] hover:bg-[var(--auxline-bg-hover)]',
 }
 
 const sizeClasses: Record<AuxlineBtnSize, string> = {
@@ -70,7 +72,8 @@ const classList = computed(() => [
 </template>
 
 <style>
-.auxline-btn-contrast {
+.auxline-btn-contrast,
+.auxline-btn-outline {
   box-shadow: inset 0 0 0 1px var(--auxline-line-strong);
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { buildLoginPath } from '~~/lib/auth-links'
 import { authClient } from '~~/lib/client'
 import { formatDateTime } from '~~/lib/formatDateTime'
 
@@ -55,10 +56,9 @@ const commentDraft = ref('')
 const toast = useToast()
 const isSubmitting = ref(false)
 const canSubmit = computed(() => {
-  return isLoggedIn.value && commentDraft.value.trim().length > 0 && !isSubmitting.value
+  return commentDraft.value.trim().length > 0 && !isSubmitting.value
 })
-const inputPlaceholder = '写下你的评论…'
-const loginLink = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath || '/')}`)
+const loginLink = computed(() => buildLoginPath(route.fullPath || '/'))
 
 const countFormatter = new Intl.NumberFormat('zh-CN')
 const skeletonRows = Array.from({ length: 8 }, (_, index) => index)
@@ -85,7 +85,7 @@ function displayName(item: CommentItem): string {
 }
 
 async function submitComment(): Promise<void> {
-  // 按钮在未登录、内容为空、提交中时已禁用，这里只是兜底
+  // 表单只在登录后出现；内容为空或提交中时按钮已禁用，这里只是兜底
   if (!canSubmit.value) {
     return
   }
@@ -147,7 +147,7 @@ onMounted(() => {
     >
       <textarea
         v-model="commentDraft"
-        :placeholder="inputPlaceholder"
+        placeholder="写下你的评论…"
         :maxlength="MAX_CONTENT_LENGTH"
         :disabled="isSubmitting"
         rows="3"

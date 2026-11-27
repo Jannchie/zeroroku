@@ -54,8 +54,7 @@ const themeToggleLabel = computed(() => {
   return `切换到${nextLabel}模式`
 })
 
-const isSponsorsPage = computed(() => route.path.startsWith('/sponsors'))
-const showSponsorsAside = computed(() => !isSponsorsPage.value && showSponsorsSidebar.value)
+const showSponsorsAside = computed(() => !route.path.startsWith('/sponsors') && showSponsorsSidebar.value)
 
 // 主导航只放内容板块；个人、设置收进右上角账号菜单
 const navItems = [
@@ -156,7 +155,7 @@ watch(
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
-          class="zr-nav-item"
+          class="zr-tab"
           :aria-current="isActiveRoute(item.to) ? 'page' : undefined"
         >
           {{ item.label }}
@@ -168,7 +167,7 @@ watch(
       <NuxtLink
         to="/sponsors"
         class="zr-icon-btn hidden sm:inline-flex"
-        :class="showSponsorsAside ? '2xl:hidden' : ''"
+        :class="{ '2xl:hidden': showSponsorsAside }"
         aria-label="赞助者"
         title="赞助者"
       >
@@ -184,8 +183,8 @@ watch(
       >
         <span class="h-4 w-4" :class="[themeIcon]" aria-hidden="true" />
       </button>
+      <span class="mx-1 h-5 w-px bg-[var(--auxline-line)]" aria-hidden="true" />
       <template v-if="isLoggedIn">
-        <span class="mx-1 h-5 w-px bg-[var(--auxline-line)]" aria-hidden="true" />
         <AuxlineMenu align="right">
           <template #trigger>
             <button
@@ -223,24 +222,13 @@ watch(
         </AuxlineMenu>
       </template>
       <template v-else>
-        <NuxtLink
-          to="/settings"
-          class="zr-icon-btn hidden sm:inline-flex"
-          aria-label="设置"
-          title="设置"
-        >
-          <span class="i-heroicons-cog-6-tooth h-4 w-4" aria-hidden="true" />
-        </NuxtLink>
-        <span class="mx-1 h-5 w-px bg-[var(--auxline-line)]" aria-hidden="true" />
         <AuxlineBtn to="/login" size="sm">
           登录
         </AuxlineBtn>
         <!-- 窄屏只留登录，注册入口在登录页底部 -->
-        <span class="hidden sm:contents">
-          <AuxlineBtn to="/register" size="sm" variant="contrast">
-            注册
-          </AuxlineBtn>
-        </span>
+        <AuxlineBtn to="/register" size="sm" variant="contrast" class="max-sm:hidden">
+          注册
+        </AuxlineBtn>
       </template>
     </template>
     <template #main>
@@ -307,7 +295,7 @@ watch(
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
-          <div class="w-full flex-1">
+          <div class="flex w-full flex-1 flex-col">
             <slot />
           </div>
         </div>
@@ -318,9 +306,8 @@ watch(
       </div>
       <!-- 窄于 xl 时评论栏收起，右下角一个浮动按钮打开底部抽屉 -->
       <button
-        v-if="!isMobileCommentOpen"
         type="button"
-        class="zr-fab"
+        class="zr-fab inline-flex xl:hidden"
         aria-haspopup="dialog"
         aria-controls="mobile-comment-panel"
         @click="openMobileCommentPanel"
@@ -389,7 +376,7 @@ watch(
           <NuxtLink to="/sponsors" class="hover:text-[var(--auxline-fg)]">
             赞助者
           </NuxtLink>
-          <NuxtLink to="/settings" class="hover:text-[var(--auxline-fg)] sm:hidden">
+          <NuxtLink to="/settings" class="hover:text-[var(--auxline-fg)]">
             设置
           </NuxtLink>
           <a
@@ -410,17 +397,8 @@ watch(
 :root[data-scheme='dark'] .zr-logo-dark { display: block; }
 
 .zr-nav { scrollbar-width: none; }
-/* 主导航：跟页内标签栏同一套样式，当前项底部一条 2px 线压在页头分隔线上 */
-.zr-nav-item {
-  position: relative; display: inline-flex; flex: none; align-items: center; font-size: 14px;
-  color: var(--auxline-fg-muted); transition: color .15s;
-}
-.zr-nav-item:hover { color: var(--auxline-fg); }
-.zr-nav-item[aria-current='page'] { color: var(--auxline-fg); font-weight: 500; }
-.zr-nav-item[aria-current='page']::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--auxline-fg);
-}
-.zr-nav-item:focus-visible { outline: 2px solid var(--auxline-line-strong); outline-offset: -2px; border-radius: 4px; }
+/* 主导航复用页内标签栏 .zr-tab，只是高度跟页头走 */
+.zr-nav .zr-tab { height: auto; }
 
 .zr-menu-item {
   display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border-radius: 6px;
@@ -429,15 +407,14 @@ watch(
 .zr-menu-item:hover { color: var(--auxline-fg); background: var(--auxline-bg-hover); }
 .zr-menu-item > span { color: var(--auxline-fg-muted); }
 
-/* 右下角浮动按钮：只在评论栏收起时出现 */
+/* 右下角浮动按钮：只在评论栏收起时出现（显示与否交给模板上的 xl:hidden） */
 .zr-fab {
   position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40;
-  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px;
+  align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px;
   border: 1px solid var(--auxline-line-strong); background: var(--auxline-bg); color: var(--auxline-fg);
   font-size: 13px; font-weight: 500; box-shadow: var(--zr-shadow-pop); cursor: pointer; transition: background-color .15s;
 }
 .zr-fab:hover { background: var(--auxline-bg-hover); }
-@media (min-width: 1280px) { .zr-fab { display: none; } }
 .zr-nav::-webkit-scrollbar { display: none; }
 
 .zr-icon-btn {

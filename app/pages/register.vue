@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
-import { buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
+import { buildLoginPath, buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
 
 useSeoMeta({
   title: '注册',
@@ -155,13 +155,13 @@ async function register(): Promise<void> {
       >
         创建账号
       </AuxlineBtn>
-      <p v-if="errorMessage" class="text-xs text-red-600">
+      <p v-if="errorMessage" class="zr-auth-error">
         {{ errorMessage }}
       </p>
     </form>
     <p class="zr-auth-foot">
       已有账号？
-      <NuxtLink :to="`/login?redirect=${encodeURIComponent(redirectTarget)}`" class="zr-auth-link-strong">登录</NuxtLink>
+      <NuxtLink :to="buildLoginPath(redirectTarget)" class="zr-auth-link-strong">登录</NuxtLink>
     </p>
   </AuxlineAuthPanel>
 </template>

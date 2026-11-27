@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
-import { buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
+import { buildRegisterPath, buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
 
 const email = ref('')
 const password = ref('')
@@ -140,10 +140,10 @@ async function signInWithPassword() {
       class="zr-auth-form"
       @submit.prevent="signInWithPassword"
     >
-      <p v-if="resetSuccessMessage" class="zr-auth-note text-[var(--zr-success)]">
+      <p v-if="resetSuccessMessage" class="zr-auth-ok">
         {{ resetSuccessMessage }}
       </p>
-      <p v-else-if="verifiedSuccessMessage" class="zr-auth-note text-[var(--zr-success)]">
+      <p v-else-if="verifiedSuccessMessage" class="zr-auth-ok">
         {{ verifiedSuccessMessage }}
       </p>
       <label class="zr-field">
@@ -169,7 +169,7 @@ async function signInWithPassword() {
           @keydown.enter.exact.prevent="signInWithPassword"
         >
       </div>
-      <p v-if="credentialError" class="zr-auth-note text-[var(--zr-danger)]">
+      <p v-if="credentialError" class="zr-auth-error">
         {{ credentialError }}
       </p>
       <AuxlineBtn
@@ -187,18 +187,18 @@ async function signInWithPassword() {
     </div>
     <AuxlineBtn
       size="lg"
-      class="zr-auth-alt"
+      variant="outline"
       :loading="isSocialSigningIn"
       @click="signInWithGithub"
     >
       使用 GitHub 登录
     </AuxlineBtn>
-    <p v-if="socialError" class="zr-auth-note text-[var(--zr-danger)]">
+    <p v-if="socialError" class="zr-auth-error">
       {{ socialError }}
     </p>
     <p class="zr-auth-foot">
       还没有账号？
-      <NuxtLink :to="`/register?redirect=${encodeURIComponent(redirectTarget)}`" class="zr-auth-link-strong">注册</NuxtLink>
+      <NuxtLink :to="buildRegisterPath(redirectTarget)" class="zr-auth-link-strong">注册</NuxtLink>
     </p>
   </AuxlineAuthPanel>
 </template>

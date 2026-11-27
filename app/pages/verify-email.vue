@@ -109,7 +109,7 @@ async function resendVerificationEmail(): Promise<void> {
 <template>
   <AuxlineAuthPanel :title="pageTitle" :subtitle="pageSubtitle">
     <div class="zr-auth-form">
-      <p :class="isCompleteMode && !routeError ? 'text-xs text-green-600' : 'text-xs text-[var(--auxline-fg-muted)]'">
+      <p :class="isCompleteMode && !routeError ? 'zr-auth-ok' : 'zr-auth-hint'">
         {{ statusMessage }}
       </p>
 
@@ -136,10 +136,10 @@ async function resendVerificationEmail(): Promise<void> {
         </AuxlineBtn>
       </template>
 
-      <p v-if="errorMessage" class="text-xs text-red-600">
+      <p v-if="errorMessage" class="zr-auth-error">
         {{ errorMessage }}
       </p>
-      <p v-else-if="successMessage" class="text-xs text-green-600">
+      <p v-else-if="successMessage" class="zr-auth-ok">
         {{ successMessage }}
       </p>
 

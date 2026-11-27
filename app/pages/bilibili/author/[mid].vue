@@ -1081,3 +1081,13 @@ onMounted(() => {
     </p>
   </section>
 </template>
+
+<style>
+/* 时间序列表：时间列吃掉剩余宽度，数字列定宽右对齐、挨在一起便于横向比较 */
+.zr-cols-history { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(88px, 140px)); }
+/* 窄屏压缩列宽和间距；带上表格类名，确保压过全局 .zr-table-row 的 gap 与字号 */
+@media (max-width: 639px) {
+  .zr-table-head.zr-cols-history, .zr-table-row.zr-cols-history { grid-template-columns: minmax(112px, 1fr) repeat(3, minmax(52px, 1fr)); gap: 8px; }
+  .zr-table-row.zr-cols-history { font-size: 13px; }
+}
+</style>

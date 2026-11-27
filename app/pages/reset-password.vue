@@ -122,7 +122,7 @@ async function submitResetPassword(): Promise<void> {
       class="zr-auth-form"
       @submit.prevent="submitResetPassword"
     >
-      <p class="text-xs text-[var(--auxline-fg-muted)]">
+      <p class="zr-auth-hint">
         请输入新的登录密码。重置后其他会话会自动失效。
       </p>
       <label class="zr-field">
@@ -156,10 +156,10 @@ async function submitResetPassword(): Promise<void> {
       >
         重置密码
       </AuxlineBtn>
-      <p v-if="errorMessage" class="text-xs text-red-600">
+      <p v-if="errorMessage" class="zr-auth-error">
         {{ errorMessage }}
       </p>
-      <p v-else-if="successMessage" class="text-xs text-green-600">
+      <p v-else-if="successMessage" class="zr-auth-ok">
         {{ successMessage }}
       </p>
       <NuxtLink

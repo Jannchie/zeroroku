@@ -91,7 +91,6 @@ const visitTopSkeletons = visitTopSkeletonWidths.map((widthClass, index) => ({
   widthClass,
 }))
 const NuxtLinkComponent = resolveComponent('NuxtLink')
-const canSearch = computed(() => searchQuery.value.trim().length > 0 && !searchPending.value)
 
 function formatCount(value: number | string | undefined | null): string {
   if (typeof value === 'string') {
@@ -247,24 +246,7 @@ onMounted(() => {
 
     <!-- 主线只有一条：搜索 → 结果；发现（最近访问 / 焦点）和观测排在后面 -->
     <form class="zr-section" @submit.prevent="searchAuthors">
-      <label class="zr-search">
-        <span class="i-heroicons-magnifying-glass h-[18px] w-[18px] shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
-        <input
-          v-model="searchQuery"
-          type="search"
-          autocomplete="off"
-          placeholder="搜索 UP 主昵称或 MID"
-          aria-label="搜索 UP 主"
-        >
-        <AuxlineBtn
-          type="submit"
-          variant="contrast"
-          :loading="searchPending"
-          :disabled="!canSearch"
-        >
-          搜索
-        </AuxlineBtn>
-      </label>
+      <BilibiliAuthorSearchBox v-model="searchQuery" :loading="searchPending" />
       <p class="mt-3 text-[13px] text-[var(--auxline-fg-muted)]">
         名字包含关键词即可命中，粉丝多的 UP 主排在前面
       </p>

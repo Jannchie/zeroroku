@@ -577,30 +577,18 @@ onBeforeUnmount(() => {
       </p>
     </header>
     <form class="mt-8" role="search" @submit.prevent="submitSearch">
-      <label class="zr-search">
-        <span class="i-heroicons-magnifying-glass h-[18px] w-[18px] shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
-        <input
-          v-model="searchQuery"
-          type="search"
-          autocomplete="off"
-          placeholder="搜索 UP 主昵称或 MID"
-          aria-label="搜索 UP 主"
-        >
-        <AuxlineBtn type="submit" variant="contrast" :disabled="searchQuery.trim().length === 0">
-          搜索
-        </AuxlineBtn>
-      </label>
+      <BilibiliAuthorSearchBox v-model="searchQuery" />
     </form>
     <nav class="zr-home-links" aria-label="常用入口">
       <NuxtLink
         v-for="item in quickLinks"
         :key="item.to"
         :to="item.to"
-        class="zr-home-link"
+        class="zr-row zr-row-link zr-home-link"
       >
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="text-sm font-medium">{{ item.label }}</span>
-          <span class="truncate text-xs text-[var(--auxline-fg-muted)]">{{ item.desc }}</span>
+          <span class="zr-row-name">{{ item.label }}</span>
+          <span class="zr-row-meta truncate">{{ item.desc }}</span>
         </span>
         <span class="i-heroicons-chevron-right h-4 w-4 shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
       </NuxtLink>
@@ -642,16 +630,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-/* 首页两栏：左栏 440 定宽放文字与入口，右栏放看板娘；整体至少撑满首屏 */
-.zr-home { display: flex; flex-direction: column; min-height: calc(100vh - var(--zr-header-h) - 57px); }
+/* 首页两栏：左栏 440 定宽放文字与入口，右栏放看板娘；flex-1 撑满页头与页脚之间 */
+.zr-home { display: flex; flex: 1; flex-direction: column; }
 .zr-home-intro { display: flex; flex-direction: column; padding: 40px var(--zr-gutter) 32px; }
 .zr-home-stage { position: relative; flex: 1; min-height: 60vh; overflow: hidden; border-top: 1px solid var(--auxline-line); }
 .zr-home-links { display: flex; flex-direction: column; margin-top: 32px; border-top: 1px solid var(--auxline-line); }
-.zr-home-link {
-  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; margin: 0 -12px;
-  border-bottom: 1px solid var(--auxline-line); border-radius: 0; transition: background-color .15s;
-}
-.zr-home-link:hover { background: var(--auxline-bg-emphasis); }
+/* 列表行（.zr-row）在左栏里贴齐文字边，悬停底色向两侧多出 12 */
+.zr-home-links .zr-home-link { padding: 8px 12px; margin: 0 -12px; }
 @media (min-width: 1024px) {
   .zr-home { flex-direction: row; }
   .zr-home-intro { width: 440px; flex: none; padding-top: 56px; border-right: 1px solid var(--auxline-line); }

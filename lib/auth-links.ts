@@ -34,6 +34,12 @@ export function buildLoginPath(redirectPath: string, verified = false): string {
   })
 }
 
+export function buildRegisterPath(redirectPath: string): string {
+  return withQuery('/register', {
+    redirect: normalizeInternalPath(redirectPath),
+  })
+}
+
 export function buildVerifyEmailPath(email: string | null | undefined, redirectPath: string): string {
   return withQuery('/verify-email', {
     email: email?.trim().toLowerCase() || undefined,
