@@ -366,7 +366,7 @@ watch(
           <span aria-hidden="true">·</span>
           <span>© {{ new Date().getFullYear() }} ZeroRoku</span>
         </p>
-        <nav class="flex items-center gap-4" aria-label="站点链接">
+        <nav class="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="站点链接">
           <NuxtLink to="/open-letter" class="hover:text-[var(--auxline-fg)]">
             关于本站
           </NuxtLink>
@@ -378,6 +378,15 @@ watch(
           </NuxtLink>
           <NuxtLink to="/settings" class="hover:text-[var(--auxline-fg)]">
             设置
+          </NuxtLink>
+          <NuxtLink to="/terms" class="hover:text-[var(--auxline-fg)]">
+            服务条款
+          </NuxtLink>
+          <NuxtLink to="/privacy" class="hover:text-[var(--auxline-fg)]">
+            隐私政策
+          </NuxtLink>
+          <NuxtLink to="/refund" class="hover:text-[var(--auxline-fg)]">
+            退款政策
           </NuxtLink>
           <a
             href="https://github.com/Jannchie/zeroroku"

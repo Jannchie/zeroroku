@@ -1,4 +1,10 @@
 changelog:
+  - version: 0.7.2
+    date: 2026-11-28
+    summary: 新增服务条款、隐私政策与退款政策
+    entries:
+      - type: 新增
+        text: 新增服务条款、隐私政策、退款政策三个页面，页脚可以直接打开。
   - version: 0.7.1
     date: 2026-11-27
     summary: 导航与页面布局整理
