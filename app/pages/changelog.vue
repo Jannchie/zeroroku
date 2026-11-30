@@ -39,7 +39,7 @@ useSeoMeta({
   title: '更新日志',
 })
 
-const { data, pending, error } = useAsyncData<string>('changelog', async () => {
+const { data, pending, error, refresh } = useAsyncData<string>('changelog', async () => {
   if (import.meta.server) {
     const { readFile } = await import('node:fs/promises')
     const { default: path } = await import('node:path')
@@ -89,6 +89,17 @@ function parseChangelog(source: string): ParseResult {
   }
 }
 
+// 条目类型标签的颜色：新增用强调色，修复用绿色，其余中性
+function entryTagClass(type: string): string {
+  if (type === '新增') {
+    return 'zr-tag--accent'
+  }
+  if (type === '修复') {
+    return 'zr-tag--success'
+  }
+  return ''
+}
+
 const parseResult = computed(() => parseChangelog(data.value ?? ''))
 const changelogItems = computed(() => parseResult.value.items)
 const hasEntries = computed(() => changelogItems.value.length > 0)
@@ -96,35 +107,51 @@ const parseFailed = computed(() => parseResult.value.error)
 </script>
 
 <template>
-  <section class="flex w-full flex-col">
+  <section class="zr-page zr-page--narrow">
     <AuxlinePageHeader
       title="更新日志"
-      subtitle="站点更新记录"
     />
-    <p v-if="pending" class="zr-section text-[13px] text-[var(--auxline-fg-muted)]">
-      正在加载更新日志
-    </p>
-    <p v-else-if="error" class="zr-section text-[13px] text-red-600">
-      更新日志加载失败
-    </p>
-    <p v-else-if="parseFailed" class="zr-section text-[13px] text-red-600">
-      更新日志解析失败
-    </p>
-    <p v-else-if="!hasEntries" class="zr-section text-[13px] text-[var(--auxline-fg-muted)]">
-      暂无更新
-    </p>
+    <div v-if="pending" class="zr-panel" aria-hidden="true">
+      <div v-for="index in 4" :key="index" class="zr-changelog-item">
+        <div class="flex flex-col gap-2">
+          <span class="zr-skel h-4 w-14 rounded" />
+          <span class="zr-skel h-3 w-20 rounded" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="zr-skel h-4 w-48 max-w-full rounded" />
+          <span class="zr-skel h-3 w-full rounded" />
+          <span class="zr-skel h-3 w-3/4 rounded" />
+        </div>
+      </div>
+    </div>
+    <div v-else-if="error" class="zr-panel">
+      <AuxlineEmpty tone="error" title="更新日志加载失败">
+        <AuxlineBtn size="sm" variant="outline" @click="refresh()">
+          重试
+        </AuxlineBtn>
+      </AuxlineEmpty>
+    </div>
+    <div v-else-if="parseFailed" class="zr-panel">
+      <AuxlineEmpty tone="error" title="更新日志解析失败" description="日志文件格式有误" />
+    </div>
+    <div v-else-if="!hasEntries" class="zr-panel">
+      <AuxlineEmpty icon="i-heroicons-clock" title="暂无更新" />
+    </div>
     <!-- 每个版本一行：左边版本号与日期，右边条目；条目类型是一枚小标签 -->
-    <template v-else>
+    <div v-else class="zr-panel">
       <section
-        v-for="item in changelogItems"
+        v-for="(item, itemIndex) in changelogItems"
         :key="`${item.date}-${item.version}`"
-        class="grid grid-cols-1 gap-3 border-b border-[var(--auxline-line)] px-[var(--zr-gutter)] py-6 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-8"
+        class="zr-changelog-item"
       >
-        <div class="flex flex-row items-baseline gap-3 sm:flex-col sm:gap-1">
-          <span v-if="item.version" class="text-[15px] font-semibold">v{{ item.version }}</span>
+        <div class="flex flex-row items-baseline gap-3 sm:flex-col sm:gap-0.5">
+          <span v-if="item.version" class="flex items-center gap-2 text-sm font-semibold">
+            v{{ item.version }}
+            <span v-if="itemIndex === 0" class="zr-tag zr-tag--accent">最新</span>
+          </span>
           <span class="text-xs text-[var(--auxline-fg-muted)]">{{ item.date || '未注明日期' }}</span>
         </div>
-        <div class="flex min-w-0 max-w-3xl flex-col gap-3">
+        <div class="flex min-w-0 flex-col gap-2.5">
           <p v-if="item.summary" class="text-sm font-medium">
             {{ item.summary }}
           </p>
@@ -132,9 +159,9 @@ const parseFailed = computed(() => parseResult.value.error)
             <li
               v-for="(entry, index) in item.entries"
               :key="`${item.date}-${item.version}-${index}`"
-              class="flex items-start gap-3 text-[13px] leading-relaxed text-[var(--auxline-fg-2)]"
+              class="flex items-start gap-2.5 text-[13px] leading-relaxed text-[var(--auxline-fg-2)]"
             >
-              <span class="zr-tag mt-0.5">{{ entry.type }}</span>
+              <span class="zr-tag mt-0.5" :class="entryTagClass(entry.type)">{{ entry.type }}</span>
               <span class="min-w-0 flex-1">{{ entry.text }}</span>
             </li>
           </ul>
@@ -143,6 +170,14 @@ const parseFailed = computed(() => parseResult.value.error)
           </p>
         </div>
       </section>
-    </template>
+    </div>
   </section>
 </template>
+
+<style>
+.zr-changelog-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px var(--zr-pad); border-bottom: 1px solid var(--auxline-line); }
+.zr-changelog-item:last-child { border-bottom: 0; }
+@media (min-width: 640px) {
+  .zr-changelog-item { grid-template-columns: 120px minmax(0, 1fr); gap: 24px; }
+}
+</style>

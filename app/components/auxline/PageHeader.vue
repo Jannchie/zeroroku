@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// 页面标题行：左边标题 + 副标题，右边可放操作。直接坐在画布上，不画底和分隔线
+// titleWeight / bordered 是旧版式留下的属性，保留只为兼容已有调用，不再影响外观
 const props = withDefaults(defineProps<{
   title: string
   subtitle?: string
@@ -12,10 +14,9 @@ const props = withDefaults(defineProps<{
 </script>
 
 <template>
-  <!-- 页面标题区：左边标题 + 副标题，右边可放操作；下面紧跟标签栏时不画分隔线（由标签栏画） -->
-  <header class="zr-page-head" :class="props.bordered ? 'border-b border-[var(--auxline-line)]' : 'pb-4'">
+  <header class="zr-page-head">
     <div class="min-w-0">
-      <h1 class="zr-page-title" :class="props.titleWeight === 'bold' ? 'font-bold' : ''">
+      <h1 class="zr-page-title">
         {{ props.title }}
       </h1>
       <p v-if="props.subtitle" class="zr-page-sub">

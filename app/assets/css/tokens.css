@@ -1,0 +1,120 @@
+/*
+ * ZeroRoku 设计 token —— 全站的颜色、字号、圆角、阴影、间距只在这里定义。
+ * 组件和页面只引用变量，不写死色值。亮 / 暗两套在本文件内成对出现。
+ *
+ * 字号：12 标注 · 13 次要 / 表格 · 14 正文 · 16 面板大标题 · 20 页面标题 · 26 数字大字
+ * 间距：4 · 8 · 12 · 16 · 24 · 32
+ * 行高：表格行 40 · 带头像的列表行 48 · 控件 28 / 32 / 36 / 40
+ * 圆角：6 小控件 · 8 控件 · 12 面板 · 16 弹层
+ */
+:root {
+  /* —— 底色：画布（内容区）< 侧栏 < 面板 —— */
+  --auxline-page: #f3f3f6;
+  --auxline-side: #fafafc;
+  --auxline-bg: #ffffff;
+  /* 嵌在面板里的浅底：表头、骨架、输入框底 */
+  --auxline-bg-emphasis: #f5f5f8;
+  --auxline-bg-hover: #ededf2;
+  --zr-bg-active: #e4e4eb;
+
+  /* —— 线 —— */
+  --auxline-line: #e8e8ee;
+  --auxline-line-strong: #d4d4dc;
+
+  /* —— 文字 —— */
+  --auxline-fg: #101014;
+  --auxline-fg-2: #40414a;
+  --auxline-fg-muted: #6b6c77;
+
+  /* —— 强调色：只用于当前项、主要按钮、焦点环、链接 —— */
+  --zr-accent: #2f5bd8;
+  --zr-accent-hover: #264dc0;
+  --zr-accent-fg: #ffffff;
+  --zr-accent-soft: rgb(47 91 216 / .1);
+  --zr-accent-line: rgb(47 91 216 / .32);
+
+  /* —— 语义色 —— */
+  --zr-success: #15934a;
+  --zr-success-soft: rgb(21 147 74 / .1);
+  --zr-danger: #d43131;
+  --zr-danger-soft: rgb(212 49 49 / .09);
+
+  /* —— 阴影 —— */
+  --zr-shadow-xs: 0 1px 2px rgb(16 16 20 / .04);
+  --zr-shadow-sm: 0 1px 2px rgb(16 16 20 / .05), 0 2px 8px -4px rgb(16 16 20 / .08);
+  --zr-shadow-pop: 0 10px 28px -12px rgb(16 16 20 / .22), 0 2px 6px -2px rgb(16 16 20 / .08);
+  --zr-shadow-modal: 0 24px 64px -16px rgb(16 16 20 / .32), 0 4px 12px -4px rgb(16 16 20 / .1);
+  --zr-scrim: rgb(16 16 20 / .36);
+
+  /* —— 圆角 —— */
+  --zr-radius-xs: 4px;
+  --zr-radius-sm: 6px;
+  --zr-radius: 8px;
+  --zr-radius-lg: 12px;
+  --zr-radius-xl: 16px;
+
+  /* —— 尺寸 —— */
+  --zr-gutter: 12px;          /* 内容区左右留白：12 / 20 / 24 */
+  --zr-pad: 12px;             /* 面板内边距：12 / 16 */
+  --zr-topbar-h: 52px;
+  --zr-tabbar-h: 56px;        /* 手机底部标签栏 */
+  --zr-nav-w: 232px;          /* 侧边导航展开宽度 */
+  --zr-nav-w-collapsed: 60px;
+  --zr-panel-w: 328px;        /* 右侧面板（评论 / 赞助者） */
+  --zr-page-max: 1120px;
+  --zr-icon: 20px;            /* 界面图标最小 20 */
+
+  /* —— 动效 —— */
+  --zr-ease: cubic-bezier(.2, .7, .3, 1);
+  --zr-dur-fast: .12s;
+  --zr-dur: .18s;
+  --zr-dur-slow: .26s;
+
+  /* —— 字体：界面一律黑体，等宽只给代码 / ID。uno.config.ts 把 font-sans / font-mono 指到这两个变量 —— */
+  --zr-font-sans: 'HarmonyOS Sans SC', 'HarmonyOS Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --zr-font-mono: 'Berkeley Mono', ui-monospace, 'Sarasa Mono SC', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Microsoft YaHei', monospace;
+
+  color-scheme: light;
+}
+
+@media (min-width: 640px) {
+  :root { --zr-gutter: 20px; --zr-pad: 16px; }
+}
+@media (min-width: 1024px) {
+  :root { --zr-gutter: 24px; }
+}
+
+:root[data-scheme='dark'] {
+  --auxline-page: #09090b;
+  --auxline-side: #0e0e11;
+  --auxline-bg: #131317;
+  --auxline-bg-emphasis: #191920;
+  --auxline-bg-hover: #202028;
+  --zr-bg-active: #2a2a33;
+
+  --auxline-line: #222229;
+  --auxline-line-strong: #32323b;
+
+  --auxline-fg: #f1f1f4;
+  --auxline-fg-2: #c2c3cb;
+  --auxline-fg-muted: #8b8c97;
+
+  --zr-accent: #7c9dff;
+  --zr-accent-hover: #93aeff;
+  --zr-accent-fg: #0b1020;
+  --zr-accent-soft: rgb(124 157 255 / .14);
+  --zr-accent-line: rgb(124 157 255 / .4);
+
+  --zr-success: #4ad27f;
+  --zr-success-soft: rgb(74 210 127 / .12);
+  --zr-danger: #f8706f;
+  --zr-danger-soft: rgb(248 112 111 / .12);
+
+  --zr-shadow-xs: 0 1px 2px rgb(0 0 0 / .3);
+  --zr-shadow-sm: 0 1px 2px rgb(0 0 0 / .36), 0 2px 8px -4px rgb(0 0 0 / .5);
+  --zr-shadow-pop: 0 10px 28px -12px rgb(0 0 0 / .8), 0 2px 6px -2px rgb(0 0 0 / .5);
+  --zr-shadow-modal: 0 24px 64px -16px rgb(0 0 0 / .85), 0 4px 12px -4px rgb(0 0 0 / .5);
+  --zr-scrim: rgb(0 0 0 / .6);
+
+  color-scheme: dark;
+}

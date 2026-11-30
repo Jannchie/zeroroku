@@ -91,12 +91,14 @@ async function changePassword() {
 </script>
 
 <template>
-  <div v-if="user">
-    <form class="flex flex-col gap-3 px-4 py-5" @submit.prevent="changePassword">
-      <p class="auxline-label text-[var(--auxline-fg-muted)]">
-        修改密码
-      </p>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+  <div v-if="user" class="zr-panel">
+    <div class="zr-panel-head">
+      <h2 class="zr-panel-title">
+        修改密码<small>更新后将自动注销其他会话</small>
+      </h2>
+    </div>
+    <form class="zr-panel-body flex max-w-md flex-col gap-4" @submit.prevent="changePassword">
+      <label class="zr-field">
         当前密码
         <input
           v-model="currentPassword"
@@ -107,7 +109,7 @@ async function changePassword() {
           @input="onPasswordInput"
         >
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         新密码
         <input
           v-model="newPassword"
@@ -117,8 +119,9 @@ async function changePassword() {
           class="zr-input w-full"
           @input="onPasswordInput"
         >
+        <span class="text-xs font-normal text-[var(--auxline-fg-muted)]">至少 8 位</span>
       </label>
-      <label class="flex flex-col gap-1 auxline-label text-[var(--auxline-fg-muted)]">
+      <label class="zr-field">
         确认新密码
         <input
           v-model="confirmPassword"
@@ -129,23 +132,21 @@ async function changePassword() {
           @input="onPasswordInput"
         >
       </label>
-      <p class="text-xs text-[var(--auxline-fg-muted)]">
-        更新后将自动注销其他会话。
+      <p v-if="passwordError" class="zr-note zr-note--error" role="alert">
+        {{ passwordError }}
+      </p>
+      <p v-else-if="passwordSuccess" class="zr-note zr-note--ok" role="status">
+        {{ passwordSuccess }}
       </p>
       <AuxlineBtn
         type="submit"
         variant="contrast"
+        class="self-start"
         :loading="isChangingPassword"
         :disabled="!canChangePassword"
       >
         更新密码
       </AuxlineBtn>
-      <p v-if="passwordError" class="text-xs text-red-600">
-        {{ passwordError }}
-      </p>
-      <p v-else-if="passwordSuccess" class="text-xs text-green-600">
-        {{ passwordSuccess }}
-      </p>
     </form>
   </div>
 </template>

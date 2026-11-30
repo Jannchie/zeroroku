@@ -70,39 +70,37 @@ async function resendVerificationEmail(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="user">
-    <div class="grid grid-cols-1 sm:grid-cols-2">
-      <div
-        class="flex items-center justify-between px-[var(--zr-gutter)] py-3 auxline-label text-[var(--auxline-fg-muted)] border-b border-[var(--auxline-line)] sm:border-b-0 sm:border-r"
-      >
-        <span>经验</span>
-        <span class="text-sm text-[var(--auxline-fg)]">
-          {{ formatNumber(user.exp) }}
-        </span>
+  <div v-if="user" class="flex flex-col gap-3 sm:gap-4">
+    <div class="zr-stats zr-stats--2">
+      <div class="zr-stat">
+        <span class="zr-stat-label">经验</span>
+        <span class="zr-stat-value">{{ formatNumber(user.exp) }}</span>
+        <span class="zr-stat-meta">观测者榜按经验排名</span>
       </div>
-      <div
-        class="flex items-center justify-between px-[var(--zr-gutter)] py-3 auxline-label text-[var(--auxline-fg-muted)]"
-      >
-        <span>积分</span>
-        <span class="text-sm text-[var(--auxline-fg)]">
-          {{ formatNumber(user.credit) }}
-        </span>
+      <div class="zr-stat">
+        <span class="zr-stat-label">积分</span>
+        <span class="zr-stat-value">{{ formatNumber(user.credit) }}</span>
+        <span class="zr-stat-meta">观测 UP 主、发表评论时消耗</span>
       </div>
     </div>
 
-    <div class="border-t border-[var(--auxline-line)]">
-      <div class="flex items-center justify-between px-[var(--zr-gutter)] py-3 border-b border-[var(--auxline-line)]">
-        <span class="auxline-label text-[var(--auxline-fg-muted)]">
-          邮箱验证
-        </span>
+    <div class="zr-panel">
+      <div class="zr-panel-head">
+        <h2 class="zr-panel-title">
+          账户
+        </h2>
+      </div>
+      <div class="zr-kv">
+        <span class="zr-kv-label">邮箱验证</span>
         <div class="flex items-center gap-3">
-          <span class="text-sm text-[var(--auxline-fg)]">
+          <span class="zr-tag" :class="user.emailVerified ? 'zr-tag--success' : 'zr-tag--danger'">
             {{ user.emailVerified ? '已验证' : '未验证' }}
           </span>
           <AuxlineBtn
             v-if="!user.emailVerified"
             type="button"
             size="xs"
+            variant="outline"
             :loading="isSendingVerification"
             @click="resendVerificationEmail"
           >
@@ -110,29 +108,21 @@ async function resendVerificationEmail(): Promise<void> {
           </AuxlineBtn>
         </div>
       </div>
-      <div v-if="resendError || resendSuccess" class="px-[var(--zr-gutter)] py-2 border-b border-[var(--auxline-line)]">
-        <p v-if="resendError" class="text-xs text-red-600">
+      <div v-if="resendError || resendSuccess" class="zr-kv">
+        <p v-if="resendError" class="zr-note zr-note--error" role="alert">
           {{ resendError }}
         </p>
-        <p v-else class="text-xs text-green-600">
+        <p v-else class="zr-note zr-note--ok" role="status">
           {{ resendSuccess }}
         </p>
       </div>
-      <div class="flex items-center justify-between px-[var(--zr-gutter)] py-3 border-b border-[var(--auxline-line)]">
-        <span class="auxline-label text-[var(--auxline-fg-muted)]">
-          注册时间
-        </span>
-        <span class="text-sm text-[var(--auxline-fg)]">
-          {{ formatDate(user.createdAt) }}
-        </span>
+      <div class="zr-kv">
+        <span class="zr-kv-label">注册时间</span>
+        <span class="zr-kv-value">{{ formatDate(user.createdAt) }}</span>
       </div>
-      <div class="flex items-center justify-between px-[var(--zr-gutter)] py-3">
-        <span class="auxline-label text-[var(--auxline-fg-muted)]">
-          最近更新
-        </span>
-        <span class="text-sm text-[var(--auxline-fg)]">
-          {{ formatDate(user.updatedAt) }}
-        </span>
+      <div class="zr-kv">
+        <span class="zr-kv-label">最近更新</span>
+        <span class="zr-kv-value">{{ formatDate(user.updatedAt) }}</span>
       </div>
     </div>
   </div>

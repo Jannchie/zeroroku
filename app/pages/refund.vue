@@ -5,7 +5,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalArticle title="退款政策" subtitle="付费服务的退款规则" updated-at="2026-11-28">
+  <LegalArticle title="退款政策" updated-at="2026-11-28">
     <p>
       本政策适用于在 ZeroRoku（zeroroku.com）购买的付费数字服务。这些服务的支付由我们的经销商（Merchant of Record）Dodo Payments 处理，
       退款也会通过 Dodo Payments 原路退回。

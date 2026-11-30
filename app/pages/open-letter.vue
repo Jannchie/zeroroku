@@ -5,13 +5,13 @@ useSeoMeta({
 </script>
 
 <template>
-  <section class="flex w-full flex-col">
+  <section class="zr-page zr-page--narrow">
     <AuxlinePageHeader
       title="公开信"
       subtitle="致观测者"
     />
-    <div class="w-full">
-      <article class="flex max-w-2xl flex-col gap-4 px-[var(--zr-gutter)] py-8 text-sm leading-7 text-[var(--auxline-fg-2)]">
+    <div class="zr-panel">
+      <article class="zr-prose">
         <p>
           你好，这里是Jannchie见齐，B站ID:1850091。zeroroku是一个数据观测站。
         </p>

@@ -54,7 +54,7 @@ const recentAuthors = ref<RecentAuthorItem[]>([])
 const recentStorageKey = 'bilibili_recent_authors'
 const recentLimit = 16
 
-const { data: visitTopData, pending: visitTopPending, error: visitTopError } = useFetch<VisitTopResponse>(
+const { data: visitTopData, pending: visitTopPending, error: visitTopError, refresh: refreshVisitTop } = useFetch<VisitTopResponse>(
   '/api/bilibili/visit-top',
   {
     watch: false,
@@ -236,68 +236,81 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex w-full flex-col">
-    <AuxlinePageHeader
-      :bordered="false"
-      title="Bilibili"
-      subtitle="UP 主粉丝数据观测"
-    />
-    <BilibiliFansRankingNav />
+  <section class="zr-page">
+    <AuxlinePageHeader title="UP 主">
+      <template #actions>
+        <AuxlineBtn to="/bilibili/rank" size="sm" variant="outline">
+          <span class="zr-icon i-heroicons-trophy" aria-hidden="true" />
+          粉丝榜单
+        </AuxlineBtn>
+      </template>
+    </AuxlinePageHeader>
 
     <!-- 主线只有一条：搜索 → 结果；发现（最近访问 / 焦点）和观测排在后面 -->
-    <form class="zr-section" @submit.prevent="searchAuthors">
-      <BilibiliAuthorSearchBox v-model="searchQuery" :loading="searchPending" />
-      <p class="mt-3 text-[13px] text-[var(--auxline-fg-muted)]">
-        名字包含关键词即可命中，粉丝多的 UP 主排在前面
-      </p>
-      <p v-if="searchError" class="mt-2 text-[13px] text-red-600">
-        {{ searchError }}
-      </p>
-    </form>
+    <div class="zr-panel">
+      <form class="zr-panel-body" role="search" @submit.prevent="searchAuthors">
+        <BilibiliAuthorSearchBox v-model="searchQuery" :loading="searchPending" />
+      </form>
 
-    <div v-if="searchPending || hasSearched" class="border-t border-[var(--auxline-line)]">
-      <div class="zr-row-head">
-        <span>{{ searchPending ? '搜索中' : `找到 ${searchResults.length} 位 UP 主` }}</span>
-        <span>粉丝</span>
-      </div>
-      <template v-if="searchPending">
-        <div v-for="index in skeletonRows" :key="`search-${index}`" class="zr-row">
-          <span class="h-10 w-10 shrink-0 rounded-full bg-[var(--auxline-bg-emphasis)]" aria-hidden="true" />
-          <span class="flex flex-1 flex-col gap-2">
-            <span class="h-3.5 w-36 rounded bg-[var(--auxline-bg-emphasis)]" />
-            <span class="h-3 w-20 rounded bg-[var(--auxline-bg-emphasis)]" />
-          </span>
-          <span class="h-3.5 w-20 rounded bg-[var(--auxline-bg-emphasis)]" />
+      <div v-if="searchPending || hasSearched" class="border-t border-[var(--auxline-line)]" aria-live="polite">
+        <div class="zr-row-head">
+          <span>{{ searchPending ? '搜索中…' : `找到 ${searchResults.length} 位 UP 主` }}</span>
+          <span>粉丝</span>
         </div>
-      </template>
-      <template v-else>
-        <component
-          :is="isAuthorLinkable(item.mid) ? NuxtLinkComponent : 'div'"
-          v-for="item in searchResults"
-          :key="item.mid"
-          :to="isAuthorLinkable(item.mid) ? authorLink(item.mid) : undefined"
-          class="zr-row"
-          :class="isAuthorLinkable(item.mid) ? 'zr-row-link' : ''"
+        <template v-if="searchPending">
+          <div v-for="index in skeletonRows" :key="`search-${index}`" class="zr-row" aria-hidden="true">
+            <span class="zr-skel h-8 w-8 shrink-0 rounded-full" />
+            <span class="flex flex-1 flex-col gap-1.5">
+              <span class="zr-skel h-3.5 w-36 rounded" />
+              <span class="zr-skel h-3 w-20 rounded" />
+            </span>
+            <span class="zr-skel h-3.5 w-20 rounded" />
+          </div>
+        </template>
+        <AuxlineEmpty
+          v-else-if="searchError"
+          compact
+          tone="error"
+          :title="searchError"
         >
-          <AuxlineAvatar :src="item.face" :name="displayAuthorName(item)" :size="40" />
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="zr-row-name truncate">{{ displayAuthorName(item) }}</span>
-            <span class="zr-row-meta font-mono">{{ item.mid }}</span>
-          </span>
-          <span class="zr-row-value shrink-0">{{ formatCount(item.fans) }}</span>
-        </component>
-        <p v-if="searchResults.length === 0" class="zr-empty">
-          没有找到匹配的 UP 主
-        </p>
-      </template>
+          <AuxlineBtn size="sm" variant="outline" @click="searchAuthors">
+            重试
+          </AuxlineBtn>
+        </AuxlineEmpty>
+        <AuxlineEmpty
+          v-else-if="searchResults.length === 0"
+          compact
+          icon="i-heroicons-magnifying-glass"
+          title="没有找到匹配的 UP 主"
+        />
+        <template v-else>
+          <component
+            :is="isAuthorLinkable(item.mid) ? NuxtLinkComponent : 'div'"
+            v-for="item in searchResults"
+            :key="item.mid"
+            :to="isAuthorLinkable(item.mid) ? authorLink(item.mid) : undefined"
+            class="zr-row"
+            :class="isAuthorLinkable(item.mid) ? 'zr-row-link' : ''"
+          >
+            <AuxlineAvatar :src="item.face" :name="displayAuthorName(item)" :size="32" />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="zr-row-name truncate">{{ displayAuthorName(item) }}</span>
+              <span class="zr-row-meta font-mono">{{ item.mid }}</span>
+            </span>
+            <span class="zr-row-value shrink-0">{{ formatCount(item.fans) }}</span>
+          </component>
+        </template>
+      </div>
     </div>
 
-    <div class="grid grid-cols-1 border-t border-[var(--auxline-line)] lg:grid-cols-2">
-      <section class="zr-section border-b border-[var(--auxline-line)] lg:border-b-0 lg:border-r">
-        <h2 class="zr-section-title">
-          最近访问<small v-if="limitedRecentAuthors.length > 0">{{ limitedRecentAuthors.length }}</small>
-        </h2>
-        <div class="flex flex-wrap gap-2">
+    <div class="zr-grid-2">
+      <section class="zr-panel">
+        <div class="zr-panel-head">
+          <h2 class="zr-panel-title">
+            最近访问<small v-if="limitedRecentAuthors.length > 0">{{ limitedRecentAuthors.length }}</small>
+          </h2>
+        </div>
+        <div v-if="limitedRecentAuthors.length > 0" class="zr-panel-body flex flex-wrap gap-2">
           <NuxtLink
             v-for="item in limitedRecentAuthors"
             :key="`recent-${item.mid}`"
@@ -307,65 +320,74 @@ onMounted(() => {
             <AuxlineAvatar :src="item.face" :name="displayAuthorName(item)" :size="24" />
             <span class="max-w-[10rem] truncate">{{ displayAuthorName(item) }}</span>
           </NuxtLink>
-          <p v-if="limitedRecentAuthors.length === 0" class="text-[13px] text-[var(--auxline-fg-muted)]">
-            还没有访问过 UP 主，访问过的会出现在这里
-          </p>
         </div>
+        <AuxlineEmpty
+          v-else
+          compact
+          icon="i-heroicons-clock"
+          title="还没有访问记录"
+        />
       </section>
 
-      <section class="zr-section">
-        <h2 class="zr-section-title">
-          焦点 UP 主<small>近期访问最多</small>
-        </h2>
-        <div class="flex flex-wrap gap-2">
-          <template v-if="visitTopPending">
-            <span
-              v-for="item in visitTopSkeletons"
-              :key="`visit-top-${item.id}`"
-              class="zr-chip pointer-events-none"
-              aria-hidden="true"
-            >
-              <span class="zr-avatar h-6 w-6" />
-              <span class="h-3 rounded bg-[var(--auxline-bg-emphasis)]" :class="item.widthClass" />
-            </span>
-          </template>
-          <template v-else>
-            <NuxtLink
-              v-for="item in visitTopItems"
-              :key="item.mid"
-              :to="authorLink(item.mid)"
-              class="zr-chip"
-            >
-              <AuxlineAvatar :src="item.face" :name="displayAuthorName(item)" :size="24" />
-              <span class="max-w-[10rem] truncate">{{ displayAuthorName(item) }}</span>
-            </NuxtLink>
-            <p v-if="visitTopItems.length === 0" class="text-[13px] text-[var(--auxline-fg-muted)]">
-              暂无焦点 UP 主
-            </p>
-          </template>
+      <section class="zr-panel">
+        <div class="zr-panel-head">
+          <h2 class="zr-panel-title">
+            焦点 UP 主<small>近期访问最多</small>
+          </h2>
         </div>
-        <p v-if="visitTopError" class="mt-3 text-[13px] text-red-600">
-          焦点 UP 主加载失败
-        </p>
+        <div v-if="visitTopPending" class="zr-panel-body flex flex-wrap gap-2" aria-hidden="true">
+          <span
+            v-for="item in visitTopSkeletons"
+            :key="`visit-top-${item.id}`"
+            class="zr-chip pointer-events-none"
+          >
+            <span class="zr-skel h-6 w-6 rounded-full" />
+            <span class="zr-skel h-3 rounded" :class="item.widthClass" />
+          </span>
+        </div>
+        <AuxlineEmpty
+          v-else-if="visitTopError"
+          compact
+          tone="error"
+          title="焦点 UP 主加载失败"
+        >
+          <AuxlineBtn size="sm" variant="outline" @click="refreshVisitTop()">
+            重试
+          </AuxlineBtn>
+        </AuxlineEmpty>
+        <AuxlineEmpty
+          v-else-if="visitTopItems.length === 0"
+          compact
+          icon="i-heroicons-fire"
+          title="暂无焦点 UP 主"
+        />
+        <div v-else class="zr-panel-body flex flex-wrap gap-2">
+          <NuxtLink
+            v-for="item in visitTopItems"
+            :key="item.mid"
+            :to="authorLink(item.mid)"
+            class="zr-chip"
+          >
+            <AuxlineAvatar :src="item.face" :name="displayAuthorName(item)" :size="24" />
+            <span class="max-w-[10rem] truncate">{{ displayAuthorName(item) }}</span>
+          </NuxtLink>
+        </div>
       </section>
     </div>
 
     <!-- 观测：次要操作，说明在左、输入在右 -->
-    <form
-      class="zr-section flex flex-col gap-4 border-t border-[var(--auxline-line)] lg:flex-row lg:items-center lg:justify-between"
-      @submit.prevent="observeAuthor"
-    >
-      <div>
-        <h2 class="zr-section-title !mb-1">
-          找不到想看的 UP 主？
+    <form class="zr-panel zr-observe" @submit.prevent="observeAuthor">
+      <div class="min-w-0">
+        <h2 class="zr-panel-title">
+          观测 UP 主
         </h2>
-        <p class="text-[13px] text-[var(--auxline-fg-muted)]">
-          输入 MID 加入观测队列，之后会定期抓取粉丝数。每次消耗 {{ observeCost }} 积分<template v-if="user">
-            ，当前积分 {{ formatCount(user.credit) }}
-          </template>。
+        <p class="mt-1 text-[13px] text-[var(--auxline-fg-muted)] tabular-nums">
+          每次消耗 {{ observeCost }} 积分<template v-if="user">
+            · 当前 {{ formatCount(user.credit) }}
+          </template>
         </p>
       </div>
-      <div class="flex w-full gap-2 lg:w-auto">
+      <div class="flex w-full gap-2 md:w-auto">
         <input
           v-model="observeMid"
           type="text"
@@ -374,22 +396,28 @@ onMounted(() => {
           autocomplete="off"
           placeholder="UP 主 MID，如 1850091"
           aria-label="UP 主 MID"
-          class="zr-input min-w-0 flex-1 font-mono lg:w-64 lg:flex-none"
+          class="zr-input min-w-0 flex-1 font-mono md:w-56 md:flex-none"
         >
         <AuxlineBtn
           v-if="user"
           type="submit"
-          size="lg"
           variant="contrast"
           :loading="observePending"
           :disabled="!canObserve"
         >
           观测
         </AuxlineBtn>
-        <AuxlineBtn v-else to="/login" size="lg" variant="contrast">
+        <AuxlineBtn v-else to="/login" variant="contrast">
           登录后观测
         </AuxlineBtn>
       </div>
     </form>
   </section>
 </template>
+
+<style>
+.zr-observe { display: flex; flex-direction: column; gap: 12px; padding: var(--zr-pad); }
+@media (min-width: 768px) {
+  .zr-observe { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
+}
+</style>

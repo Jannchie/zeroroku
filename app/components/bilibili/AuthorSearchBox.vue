@@ -8,7 +8,7 @@ const props = defineProps<{
 
 <template>
   <label class="zr-search">
-    <span class="i-heroicons-magnifying-glass h-[18px] w-[18px] shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
+    <span class="zr-icon i-heroicons-magnifying-glass text-[var(--auxline-fg-muted)]" aria-hidden="true" />
     <input
       v-model="query"
       type="search"
@@ -19,6 +19,7 @@ const props = defineProps<{
     <AuxlineBtn
       type="submit"
       variant="contrast"
+      size="sm"
       :loading="props.loading"
       :disabled="query.trim().length === 0"
     >

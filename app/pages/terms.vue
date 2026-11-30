@@ -5,7 +5,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalArticle title="服务条款" subtitle="使用 ZeroRoku 前请阅读" updated-at="2026-11-28">
+  <LegalArticle title="服务条款" updated-at="2026-11-28">
     <p>
       ZeroRoku（06 数据观测站，以下简称「本站」，网址 zeroroku.com）由个人开发者 Jannchie（见齐）以 Jannchie Studio 的名义运营。
       访问或使用本站，即表示你同意本条款。如果你不同意，请停止使用本站。

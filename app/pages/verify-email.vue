@@ -30,9 +30,11 @@ const pageTitle = computed(() => {
   return '检查你的邮箱'
 })
 
+const isVerified = computed(() => isCompleteMode.value && !routeError.value)
+
 const pageSubtitle = computed(() => {
   if (isCompleteMode.value) {
-    return routeError.value ? '验证链接可能已失效，请重新发送' : '邮箱验证已经完成，现在可以登录'
+    return routeError.value ? '验证链接可能已失效，请重新发送' : undefined
   }
   return '我们已经向你的邮箱发送了一封验证邮件'
 })
@@ -45,7 +47,7 @@ const statusMessage = computed(() => {
     if (routeError.value) {
       return '验证链接不可用，请重新发送验证邮件。'
     }
-    return '邮箱验证成功，请返回登录页继续。'
+    return null
   }
 
   if (email.value) {
@@ -109,9 +111,17 @@ async function resendVerificationEmail(): Promise<void> {
 <template>
   <AuxlineAuthPanel :title="pageTitle" :subtitle="pageSubtitle">
     <div class="zr-auth-form">
-      <p :class="isCompleteMode && !routeError ? 'zr-auth-ok' : 'zr-auth-hint'">
+      <p v-if="statusMessage" class="zr-auth-hint">
         {{ statusMessage }}
       </p>
+      <AuxlineBtn
+        v-if="isVerified"
+        :to="loginPath"
+        variant="contrast"
+        size="lg"
+      >
+        登录
+      </AuxlineBtn>
 
       <template v-if="!isCompleteMode || routeError">
         <label class="zr-field">
@@ -143,18 +153,20 @@ async function resendVerificationEmail(): Promise<void> {
         {{ successMessage }}
       </p>
 
-      <NuxtLink
-        :to="loginPath"
-        class="zr-auth-link"
-      >
-        返回登录
-      </NuxtLink>
-      <NuxtLink
-        to="/register"
-        class="zr-auth-link"
-      >
-        返回注册
-      </NuxtLink>
+      <template v-if="!isVerified">
+        <NuxtLink
+          :to="loginPath"
+          class="zr-auth-link"
+        >
+          返回登录
+        </NuxtLink>
+        <NuxtLink
+          to="/register"
+          class="zr-auth-link"
+        >
+          返回注册
+        </NuxtLink>
+      </template>
     </div>
   </AuxlineAuthPanel>
 </template>

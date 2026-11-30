@@ -18,7 +18,7 @@ useSeoMeta({
   ogDescription: '观测者经验 TOP 100 排行榜，展示用户 EXP 排名与数据。',
 })
 
-const { data, pending, error } = useFetch<UserExpRankResponse>('/api/rank', {
+const { data, pending, error, refresh } = useFetch<UserExpRankResponse>('/api/rank', {
   watch: false,
 })
 
@@ -59,51 +59,53 @@ function displayName(item: UserExpRankItem): string {
 </script>
 
 <template>
-  <section class="flex w-full flex-col pb-12">
+  <section class="zr-page">
     <AuxlinePageHeader
       title="观测者排行榜"
-      subtitle="经验值前 100 名"
     />
-    <div class="zr-row-head">
-      <span class="flex items-center gap-3">
-        <span class="zr-rank">#</span>
-        <span>用户</span>
-      </span>
-      <span>经验</span>
+    <div class="zr-panel">
+      <div class="zr-row-head">
+        <span class="flex items-center gap-3">
+          <span class="zr-rank">#</span>
+          <span>用户</span>
+        </span>
+        <span>经验</span>
+      </div>
+      <template v-if="pending">
+        <div v-for="index in skeletonRows" :key="index" class="zr-row" aria-hidden="true">
+          <span class="zr-skel ml-2 h-3 w-5 rounded" />
+          <span class="zr-skel h-8 w-8 shrink-0 rounded-full" />
+          <span class="flex-1"><span class="zr-skel block h-3.5 w-40 max-w-full rounded" /></span>
+          <span class="zr-skel h-3.5 w-16 rounded" />
+        </div>
+      </template>
+      <AuxlineEmpty
+        v-else-if="error"
+        tone="error"
+        title="排行榜加载失败"
+      >
+        <AuxlineBtn size="sm" variant="outline" @click="refresh()">
+          重试
+        </AuxlineBtn>
+      </AuxlineEmpty>
+      <AuxlineEmpty
+        v-else-if="!data || data.items.length === 0"
+        icon="i-heroicons-users"
+        title="暂无数据"
+      />
+      <template v-else>
+        <div
+          v-for="(item, index) in data.items"
+          :key="item.id"
+          class="zr-row relative"
+        >
+          <span class="zr-bar" :style="{ width: `${barRatio(item) * 100}%` }" aria-hidden="true" />
+          <span class="zr-rank relative" :data-top="index < 3 ? '' : undefined">{{ index + 1 }}</span>
+          <AuxlineAvatar :name="displayName(item)" :size="32" class="relative" />
+          <span class="zr-row-name relative min-w-0 flex-1 truncate">{{ displayName(item) }}</span>
+          <span class="zr-row-value relative shrink-0">{{ formatExp(item.exp) }}</span>
+        </div>
+      </template>
     </div>
-    <template v-if="pending">
-      <div v-for="index in skeletonRows" :key="index" class="zr-row">
-        <span class="h-3 w-8 rounded bg-[var(--auxline-bg-emphasis)]" />
-        <span class="h-8 w-8 shrink-0 rounded-full bg-[var(--auxline-bg-emphasis)]" aria-hidden="true" />
-        <span class="h-3.5 flex-1 rounded bg-[var(--auxline-bg-emphasis)]" />
-        <span class="h-3.5 w-16 rounded bg-[var(--auxline-bg-emphasis)]" />
-      </div>
-    </template>
-    <template v-else>
-      <div
-        v-for="(item, index) in data?.items ?? []"
-        :key="item.id"
-        class="zr-row relative overflow-hidden"
-      >
-        <span
-          class="auxline-stripe-mask pointer-events-none absolute inset-y-0 left-0 opacity-50"
-          :style="{ width: `${barRatio(item) * 100}%` }"
-          aria-hidden="true"
-        />
-        <span class="zr-rank relative">{{ index + 1 }}</span>
-        <AuxlineAvatar :name="displayName(item)" :size="32" class="relative" />
-        <span class="zr-row-name relative min-w-0 flex-1 truncate">{{ displayName(item) }}</span>
-        <span class="zr-row-value relative shrink-0">{{ formatExp(item.exp) }}</span>
-      </div>
-      <p
-        v-if="data && data.items.length === 0"
-        class="zr-empty"
-      >
-        暂无数据
-      </p>
-    </template>
-    <p v-if="error" class="px-[var(--zr-gutter)] py-4 text-xs text-red-500">
-      排行榜加载失败
-    </p>
   </section>
 </template>

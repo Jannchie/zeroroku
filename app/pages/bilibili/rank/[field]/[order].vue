@@ -7,7 +7,6 @@ type RankOrder = 'asc' | 'desc'
 
 interface RankConfig {
   title: string
-  subtitle: string
   valueLabel: string
   valueKey: string
   apiUrl: string
@@ -37,7 +36,6 @@ const config = computed<RankConfig | null>(() => {
   if (field.value === 'fans') {
     return {
       title: '粉丝总数排行榜',
-      subtitle: '按当前粉丝数排列的前 50 位 UP 主',
       valueLabel: '粉丝',
       valueKey: 'fans',
       apiUrl: '/api/bilibili/fans-ranking',
@@ -48,7 +46,6 @@ const config = computed<RankConfig | null>(() => {
     const isDesc = order.value === 'desc'
     return {
       title: isDesc ? '7日涨粉榜' : '7日掉粉榜',
-      subtitle: isDesc ? '近 7 天粉丝增长最多' : '近 7 天粉丝减少最多',
       valueLabel: isDesc ? '7日涨粉' : '7日掉粉',
       valueKey: 'delta',
       apiUrl: `/api/bilibili/fans-trend?period=7&direction=${isDesc ? 'up' : 'down'}`,
@@ -61,7 +58,6 @@ const config = computed<RankConfig | null>(() => {
     const isDesc = order.value === 'desc'
     return {
       title: isDesc ? '1日涨粉榜' : '1日掉粉榜',
-      subtitle: isDesc ? '近 1 天粉丝增长最多' : '近 1 天粉丝减少最多',
       valueLabel: isDesc ? '1日涨粉' : '1日掉粉',
       valueKey: 'delta',
       apiUrl: `/api/bilibili/fans-trend?period=1&direction=${isDesc ? 'up' : 'down'}`,
@@ -114,7 +110,6 @@ watch(
   <BilibiliFansRankingTable
     v-if="config"
     :title="config.title"
-    :subtitle="config.subtitle"
     :value-label="config.valueLabel"
     :value-key="config.valueKey"
     :api-url="config.apiUrl"

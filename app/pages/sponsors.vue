@@ -22,7 +22,7 @@ useSeoMeta({
   title: '赞助者',
 })
 
-const { data, pending, error } = useFetch<SponsorResponse>('/api/sponsors', {
+const { data, pending, error, refresh } = useFetch<SponsorResponse>('/api/sponsors', {
   key: 'sponsors',
   watch: false,
 })
@@ -46,46 +46,59 @@ function displaySponsorName(name: string): string {
 </script>
 
 <template>
-  <section class="flex w-full flex-col pb-12">
+  <section class="zr-page">
     <AuxlinePageHeader
       title="赞助者"
-      subtitle="感谢每一位支持者"
-    />
-    <div class="flex flex-wrap items-center gap-2 border-b border-[var(--auxline-line)] px-[var(--zr-gutter)] py-3">
-      <span class="text-xs text-[var(--auxline-fg-muted)]">赞助入口</span>
-      <a
-        v-for="action in sponsorActions"
-        :key="action.href"
-        :href="action.href"
-        target="_blank"
-        rel="noreferrer"
-        class="zr-chip !pl-2.5"
+    >
+      <template #actions>
+        <a
+          v-for="action in sponsorActions"
+          :key="action.href"
+          :href="action.href"
+          target="_blank"
+          rel="noreferrer"
+          class="zr-btn zr-btn--outline zr-btn--sm"
+        >
+          {{ action.label }}
+          <span class="zr-icon i-heroicons-arrow-up-right" aria-hidden="true" />
+        </a>
+      </template>
+    </AuxlinePageHeader>
+    <div class="zr-panel">
+      <div class="zr-row-head">
+        <span>赞助者<template v-if="sponsorItems.length > 0"> · {{ sponsorItems.length }}</template></span>
+        <span>金额</span>
+      </div>
+      <template v-if="pending">
+        <div v-for="index in skeletonRows" :key="`sponsor-skeleton-${index}`" class="zr-table-row zr-cols-sponsor" aria-hidden="true">
+          <span class="zr-skel h-3.5 w-32 rounded" />
+          <span class="zr-skel h-3.5 w-12 justify-self-end rounded" />
+        </div>
+      </template>
+      <AuxlineEmpty
+        v-else-if="error"
+        tone="error"
+        title="赞助列表加载失败"
       >
-        {{ action.label }}
-        <span class="i-heroicons-arrow-up-right h-3 w-3" aria-hidden="true" />
-      </a>
+        <AuxlineBtn size="sm" variant="outline" @click="refresh()">
+          重试
+        </AuxlineBtn>
+      </AuxlineEmpty>
+      <AuxlineEmpty
+        v-else-if="sponsorItems.length === 0"
+        icon="i-heroicons-heart"
+        title="暂无赞助者"
+      />
+      <template v-else>
+        <div v-for="item in sponsorItems" :key="item.id" class="zr-table-row zr-cols-sponsor">
+          <span class="truncate">{{ displaySponsorName(item.name) }}</span>
+          <span class="text-right font-medium">{{ formatAmount(item.amount) }}</span>
+        </div>
+      </template>
     </div>
-    <div class="zr-row-head">
-      <span>赞助者<template v-if="sponsorItems.length > 0"> · {{ sponsorItems.length }}</template></span>
-      <span>金额</span>
-    </div>
-    <template v-if="pending">
-      <div v-for="index in skeletonRows" :key="`sponsor-skeleton-${index}`" class="zr-row justify-between">
-        <span class="h-3.5 w-32 rounded bg-[var(--auxline-bg-emphasis)]" />
-        <span class="h-3.5 w-10 rounded bg-[var(--auxline-bg-emphasis)]" />
-      </div>
-    </template>
-    <template v-else>
-      <div v-for="item in sponsorItems" :key="item.id" class="zr-row !min-h-12 justify-between text-sm">
-        <span class="truncate">{{ displaySponsorName(item.name) }}</span>
-        <span class="shrink-0 text-[var(--auxline-fg-2)]">{{ formatAmount(item.amount) }}</span>
-      </div>
-      <p v-if="sponsorItems.length === 0" class="zr-empty">
-        暂无赞助者
-      </p>
-    </template>
-    <p v-if="error" class="px-[var(--zr-gutter)] py-4 text-xs text-red-600">
-      赞助列表加载失败
-    </p>
   </section>
 </template>
+
+<style>
+.zr-cols-sponsor { grid-template-columns: minmax(0, 1fr) auto; }
+</style>

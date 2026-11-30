@@ -18,6 +18,11 @@ export default defineNuxtConfig({
     'nuxt-gtag',
     '@unocss/nuxt',
   ],
+  // 设计 token 与通用部件：先变量，后样式
+  css: [
+    '~/assets/css/tokens.css',
+    '~/assets/css/base.css',
+  ],
   gtag: {
     id: 'G-BKT69PTJLE',
   },

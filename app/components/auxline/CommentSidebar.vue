@@ -120,39 +120,36 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 评论栏：标题行 → 输入框 → 列表（列表自己滚）；评论之间只用一条细线分隔 -->
   <section class="flex h-full min-h-0 w-full flex-col">
-    <div class="px-5 pb-3 pt-6">
-      <p class="text-[13px] font-medium text-[var(--auxline-fg-2)]">
-        评论<span v-if="total > 0" class="ml-1.5 font-normal text-[var(--auxline-fg-muted)]">{{ formatCount(total) }}</span>
-      </p>
-      <p class="mt-0.5 truncate text-xs text-[var(--auxline-fg-muted)]" :title="path">
-        本页 {{ path }}
-      </p>
+    <!-- 评论栏：本页路径与条数 → 输入框 → 列表（列表自己滚）；评论之间只用一条细线分隔 -->
+    <div class="flex items-center justify-between gap-3 px-4 pb-2 pt-3 text-xs text-[var(--auxline-fg-muted)]">
+      <span class="min-w-0 truncate" :title="path">本页 <span class="font-mono">{{ path }}</span></span>
+      <span v-if="total > 0" class="shrink-0">{{ formatCount(total) }} 条</span>
     </div>
     <!-- 未登录不摆一个禁用的输入框，只给一行登录入口 -->
     <div
       v-if="!isLoggedIn"
-      class="flex items-center justify-between gap-2 border-b border-[var(--auxline-line)] px-5 pb-4"
+      class="flex items-center justify-between gap-2 border-b border-[var(--auxline-line)] px-4 pb-3"
     >
-      <span class="text-xs text-[var(--auxline-fg-muted)]">登录后参与讨论</span>
+      <span class="text-[13px] text-[var(--auxline-fg-2)]">登录后可评论</span>
       <AuxlineBtn :to="loginLink" size="sm" variant="contrast">
         登录
       </AuxlineBtn>
     </div>
     <form
       v-else
-      class="flex flex-col gap-2 border-b border-[var(--auxline-line)] px-5 pb-4"
+      class="flex flex-col gap-2 border-b border-[var(--auxline-line)] px-4 pb-3"
       @submit.prevent="submitComment"
     >
       <textarea
         v-model="commentDraft"
-        placeholder="写下你的评论…"
+        aria-label="评论内容"
         :maxlength="MAX_CONTENT_LENGTH"
         :disabled="isSubmitting"
         rows="3"
-        class="w-full resize-none rounded-lg border border-[var(--auxline-line-strong)] bg-[var(--auxline-bg)] px-3 py-2 text-[13px]
-          text-[var(--auxline-fg)] outline-none transition-colors focus:border-[var(--auxline-fg-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+        class="zr-input w-full resize-none !text-[13px]"
+        @keydown.ctrl.enter.prevent="submitComment"
+        @keydown.meta.enter.prevent="submitComment"
       />
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs text-[var(--auxline-fg-muted)]">
@@ -174,42 +171,55 @@ onMounted(() => {
         <div
           v-for="index in skeletonRows"
           :key="`comment-skeleton-${index}`"
-          class="flex flex-col gap-2 border-b border-[var(--auxline-line)] px-5 py-4"
+          class="flex gap-3 border-b border-[var(--auxline-line)] px-4 py-3"
         >
-          <div class="flex items-center justify-between">
-            <span class="h-3 w-20 rounded bg-[var(--auxline-bg-emphasis)]" />
-            <span class="h-3 w-12 rounded bg-[var(--auxline-bg-emphasis)]" />
+          <span class="zr-skel h-7 w-7 shrink-0 rounded-full" />
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="zr-skel h-3 w-20 rounded" />
+              <span class="zr-skel h-3 w-12 rounded" />
+            </div>
+            <span class="zr-skel h-3.5 w-full rounded" />
           </div>
-          <span class="h-4 w-full rounded bg-[var(--auxline-bg-emphasis)]" />
         </div>
       </template>
+      <AuxlineEmpty
+        v-else-if="error"
+        compact
+        tone="error"
+        title="评论加载失败"
+      >
+        <AuxlineBtn size="sm" variant="outline" @click="refresh()">
+          重试
+        </AuxlineBtn>
+      </AuxlineEmpty>
+      <AuxlineEmpty
+        v-else-if="items.length === 0"
+        compact
+        icon="i-heroicons-chat-bubble-left-right"
+        title="暂无评论"
+      />
       <template v-else>
         <article
           v-for="item in items"
           :key="item.id"
-          class="flex flex-col gap-1.5 border-b border-[var(--auxline-line)] px-5 py-4"
+          class="flex gap-3 border-b border-[var(--auxline-line)] px-4 py-3 last:border-b-0"
         >
-          <div class="flex items-baseline justify-between gap-2 text-xs">
-            <span class="truncate text-[var(--auxline-fg-2)]">{{ displayName(item) }}</span>
-            <span class="shrink-0 text-[var(--auxline-fg-muted)]">{{ formatDate(item.createdAt) }}</span>
+          <AuxlineAvatar :src="item.avatar" :name="displayName(item)" :size="28" />
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <div class="flex items-baseline justify-between gap-2 text-xs">
+              <span class="truncate font-medium text-[var(--auxline-fg-2)]">{{ displayName(item) }}</span>
+              <span class="shrink-0 text-[var(--auxline-fg-muted)]">{{ formatDate(item.createdAt) }}</span>
+            </div>
+            <p v-if="item.content" class="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--auxline-fg)]">
+              {{ item.content }}
+            </p>
+            <p v-else class="text-xs text-[var(--auxline-fg-muted)]">
+              --
+            </p>
           </div>
-          <p v-if="item.content" class="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--auxline-fg)]">
-            {{ item.content }}
-          </p>
-          <p v-else class="text-xs text-[var(--auxline-fg-muted)]">
-            --
-          </p>
         </article>
-        <p
-          v-if="items.length === 0"
-          class="px-5 py-10 text-center text-[13px] text-[var(--auxline-fg-muted)]"
-        >
-          暂无评论
-        </p>
       </template>
-      <p v-if="error" class="px-4 py-2 text-xs text-red-600">
-        评论加载失败
-      </p>
     </div>
   </section>
 </template>

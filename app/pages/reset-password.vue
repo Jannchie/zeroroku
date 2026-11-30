@@ -123,7 +123,7 @@ async function submitResetPassword(): Promise<void> {
       @submit.prevent="submitResetPassword"
     >
       <p class="zr-auth-hint">
-        请输入新的登录密码。重置后其他会话会自动失效。
+        重置后其他设备上的登录将失效。
       </p>
       <label class="zr-field">
         新密码

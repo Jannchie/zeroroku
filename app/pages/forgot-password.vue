@@ -79,9 +79,6 @@ async function requestPasswordReset(): Promise<void> {
       class="zr-auth-form"
       @submit.prevent="requestPasswordReset"
     >
-      <p class="zr-auth-hint">
-        输入登录邮箱，我们会向该邮箱发送一封重置密码邮件。
-      </p>
       <label class="zr-field">
         邮箱
         <input

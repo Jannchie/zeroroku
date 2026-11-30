@@ -135,7 +135,7 @@ async function signInWithPassword() {
 </script>
 
 <template>
-  <AuxlineAuthPanel title="登录" subtitle="登录后可观测 UP 主、发表评论并累积积分">
+  <AuxlineAuthPanel title="登录">
     <form
       class="zr-auth-form"
       @submit.prevent="signInWithPassword"

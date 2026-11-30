@@ -7,9 +7,11 @@ export const authClient = createAuthClient({
       user: {
         exp: {
           type: 'number',
+          input: false,
         },
         credit: {
           type: 'number',
+          input: false,
         },
       },
     }),

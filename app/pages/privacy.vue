@@ -5,7 +5,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalArticle title="隐私政策" subtitle="我们收集什么，以及怎么使用" updated-at="2026-11-28">
+  <LegalArticle title="隐私政策" updated-at="2026-11-28">
     <p>
       本政策说明 ZeroRoku（zeroroku.com，以下简称「本站」）在你使用时会收集哪些信息、如何使用和保护这些信息，以及你拥有的权利。
       本站由个人开发者 Jannchie（见齐）以 Jannchie Studio 的名义运营，是这些信息的处理者。

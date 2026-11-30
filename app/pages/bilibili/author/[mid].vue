@@ -67,7 +67,7 @@ const mid = computed(() => (typeof midParam.value === 'string' ? midParam.value 
 const session = authClient.useSession()
 const user = computed(() => session.value?.data?.user ?? null)
 
-const { data, pending, error } = useFetch<AuthorDetailResponse>(
+const { data, pending, error, refresh } = useFetch<AuthorDetailResponse>(
   () => `/api/bilibili/author/${encodeURIComponent(mid.value)}`,
   {
     watch: [mid],
@@ -82,14 +82,14 @@ const { data: rankingData, pending: rankingPending } = useFetch<AuthorRankingRes
   },
 )
 
-const { data: historyData, pending: historyPending, error: historyError } = useFetch<AuthorHistoryResponse>(
+const { data: historyData, pending: historyPending, error: historyError, refresh: refreshHistory } = useFetch<AuthorHistoryResponse>(
   () => `/api/bilibili/author/${encodeURIComponent(mid.value)}/history`,
   {
     watch: [mid],
   },
 )
 
-const { data: aggregationData, pending: aggregationPending, error: aggregationError } = useFetch<LivePaidEventAggregationResponse>(
+const { data: aggregationData, pending: aggregationPending, error: aggregationError, refresh: refreshAggregation } = useFetch<LivePaidEventAggregationResponse>(
   () => `/api/bilibili/author/${encodeURIComponent(mid.value)}/live-paid-aggregations`,
   {
     watch: [mid],
@@ -277,7 +277,15 @@ function deltaClass(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value) || value >= 0) {
     return ''
   }
-  return 'text-red-500'
+  return 'zr-down'
+}
+
+// 数字卡上的涨跌着色：涨绿、跌红、持平不着色
+function deltaTone(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value) || value === 0) {
+    return ''
+  }
+  return value > 0 ? 'zr-up' : 'zr-down'
 }
 
 function formatRankMeta(rank: number | null | undefined, total: number | null | undefined): string | null {
@@ -705,16 +713,19 @@ const infoRows = computed(() => {
     {
       label: '粉丝',
       value: formatCount(item.fans),
+      tone: '',
       meta: formatRankMeta(rankingItem?.fansRank, rankingItem?.fansTotal),
     },
     {
       label: '7日变化',
       value: formatDelta(item.rate7),
+      tone: deltaTone(item.rate7),
       meta: formatRankMeta(rankingItem?.rate7Rank, rankingItem?.rate7Total),
     },
     {
       label: '1日变化',
       value: formatDelta(item.rate1),
+      tone: deltaTone(item.rate1),
       meta: formatRankMeta(rankingItem?.rate1Rank, rankingItem?.rate1Total),
     },
   ]
@@ -730,6 +741,7 @@ const historyHeaders = [
 const historySkeletonRows = Array.from({ length: 10 }, (_, index) => index)
 const recentStorageKey = 'bilibili_recent_authors'
 const recentLimit = 16
+const { refreshRecentAuthors } = useRecentAuthors()
 
 function parseRecentAuthors(raw: string | null): RecentAuthorItem[] {
   if (!raw) {
@@ -769,6 +781,8 @@ function updateRecentAuthors(item: RecentAuthorItem): void {
     ...current.filter(entry => entry.mid !== item.mid),
   ].slice(0, recentLimit)
   globalThis.localStorage.setItem(recentStorageKey, JSON.stringify(next))
+  // 通知侧栏、命令面板里的「最近访问」重新读取
+  refreshRecentAuthors()
 }
 
 watch(author, (value) => {
@@ -788,15 +802,31 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex w-full flex-col">
-    <!-- 头部：头像 + 名字 + 元信息 + 简介；右边观测按钮 -->
-    <header class="flex flex-col gap-5 border-b border-[var(--auxline-line)] px-[var(--zr-gutter)] pb-8 pt-10 sm:flex-row sm:items-start sm:justify-between">
-      <div class="flex min-w-0 items-start gap-5">
-        <AuxlineAvatar :src="author?.face" :name="displayAuthorName(author)" :size="72" />
-        <div class="flex min-w-0 flex-col gap-1.5">
-          <h1 class="zr-page-title truncate">
-            {{ displayAuthorName(author) }}
-          </h1>
+  <section class="zr-page">
+    <!-- 头部卡片：头像 + 名字 + 元信息 + 简介；右边观测按钮 -->
+    <header class="zr-panel zr-author-head">
+      <div class="flex min-w-0 items-start gap-4">
+        <AuxlineAvatar :src="author?.face" :name="displayAuthorName(author)" :size="64" />
+        <div class="flex min-w-0 flex-col gap-1">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 class="zr-page-title min-w-0 truncate">
+              {{ displayAuthorName(author) }}
+            </h1>
+            <template v-if="showLiveStatus">
+              <a
+                v-if="isLive && liveRoomUrl"
+                :href="liveRoomUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="zr-tag zr-tag--success gap-1.5 hover:underline"
+                title="打开直播间"
+              >
+                <span class="zr-dot" aria-hidden="true" />
+                直播中
+              </a>
+              <span v-else class="zr-tag">未开播</span>
+            </template>
+          </div>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--auxline-fg-muted)]">
             <span>MID <span class="font-mono text-[var(--auxline-fg-2)]">{{ mid }}</span></span>
             <a
@@ -804,37 +834,22 @@ onMounted(() => {
               :href="bilibiliProfileLink"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 hover:text-[var(--auxline-fg)]"
+              class="inline-flex items-center gap-1 hover:text-[var(--zr-accent)]"
               title="打开B站主页"
             >
               B站主页
-              <span class="i-heroicons-arrow-up-right h-3 w-3" aria-hidden="true" />
+              <span class="zr-icon i-heroicons-arrow-up-right" aria-hidden="true" />
             </a>
-            <template v-if="showLiveStatus">
-              <a
-                v-if="isLive && liveRoomUrl"
-                :href="liveRoomUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 text-green-600 hover:underline"
-                title="打开直播间"
-              >
-                <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                直播中
-                <span class="i-heroicons-arrow-up-right h-3 w-3" aria-hidden="true" />
-              </a>
-              <span v-else>未开播</span>
-            </template>
           </div>
           <p
             v-if="author"
-            class="mt-1.5 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-[var(--auxline-fg-2)]"
+            class="mt-1 max-w-2xl whitespace-pre-line text-[13px] leading-relaxed text-[var(--auxline-fg-2)]"
           >
             {{ author.sign || '暂无简介' }}
           </p>
         </div>
       </div>
-      <div class="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+      <div class="zr-author-actions">
         <template v-if="user">
           <AuxlineBtn
             type="button"
@@ -843,6 +858,7 @@ onMounted(() => {
             :disabled="!canObserve"
             @click="observeAuthor"
           >
+            <span class="zr-icon i-heroicons-eye" aria-hidden="true" />
             观测 · {{ observeCost }} 积分
           </AuxlineBtn>
           <span class="text-xs text-[var(--auxline-fg-muted)]">
@@ -851,6 +867,7 @@ onMounted(() => {
         </template>
         <template v-else>
           <AuxlineBtn variant="contrast" to="/login">
+            <span class="zr-icon i-heroicons-eye" aria-hidden="true" />
             登录后观测
           </AuxlineBtn>
           <span class="text-xs text-[var(--auxline-fg-muted)]">
@@ -861,79 +878,115 @@ onMounted(() => {
     </header>
 
     <template v-if="pending">
-      <div class="grid grid-cols-3 border-b border-[var(--auxline-line)]">
+      <div class="zr-stats" aria-hidden="true">
         <div v-for="index in 3" :key="index" class="zr-stat">
-          <span class="h-3 w-12 rounded bg-[var(--auxline-bg-emphasis)]" />
-          <span class="mt-2 h-7 w-full max-w-32 rounded bg-[var(--auxline-bg-emphasis)]" />
+          <span class="zr-skel h-3 w-12 rounded" />
+          <span class="zr-skel mt-1 h-7 w-full max-w-32 rounded" />
+          <span class="zr-skel mt-1 h-3 w-full max-w-24 rounded" />
+        </div>
+      </div>
+      <div class="zr-panel" aria-hidden="true">
+        <div class="zr-panel-head">
+          <span class="zr-skel h-4 w-24 rounded" />
+        </div>
+        <div class="zr-panel-body">
+          <span class="zr-skel block h-[240px] w-full rounded-lg" />
         </div>
       </div>
     </template>
+    <div v-else-if="error" class="zr-panel">
+      <AuxlineEmpty tone="error" title="详情加载失败">
+        <AuxlineBtn size="sm" variant="outline" @click="refresh()">
+          重试
+        </AuxlineBtn>
+      </AuxlineEmpty>
+    </div>
     <template v-else-if="author">
-      <!-- 三个数字：粉丝 / 7 日 / 1 日，格子之间一条竖线 -->
-      <div class="grid grid-cols-3 border-b border-[var(--auxline-line)]">
+      <!-- 三个数字：粉丝 / 7 日 / 1 日 -->
+      <div class="zr-stats">
         <div v-for="item in infoRows" :key="item.label" class="zr-stat">
           <span class="zr-stat-label">{{ item.label }}</span>
-          <span class="zr-stat-value">{{ item.value }}</span>
-          <span v-if="showRankingSkeleton" aria-hidden="true">
-            <span class="block h-3 w-full max-w-28 rounded bg-[var(--auxline-bg-emphasis)]" />
+          <span class="zr-stat-value" :class="item.tone">{{ item.value }}</span>
+          <span v-if="showRankingSkeleton" class="zr-stat-meta" aria-hidden="true">
+            <span class="zr-skel mt-1 block h-3 w-full max-w-28 rounded" />
           </span>
-          <span v-else-if="item.meta" class="zr-stat-meta">{{ item.meta }}</span>
+          <span v-else class="zr-stat-meta">{{ item.meta ?? '' }}</span>
         </div>
       </div>
 
-      <!-- 粉丝历史：图表、日变化热力图、明细表 -->
-      <section class="border-b border-[var(--auxline-line)]">
-        <div class="zr-block-head">
-          <h2 class="zr-section-title">
-            粉丝历史<small>{{ formatCount(totalHistory) }} 条</small>
+      <!-- 粉丝历史：折线图 + 日变化热力图 -->
+      <section class="zr-panel">
+        <div class="zr-panel-head">
+          <h2 class="zr-panel-title">
+            粉丝历史<small>{{ formatCount(totalHistory) }} 条记录</small>
           </h2>
           <AuxlineBtn
             type="button"
             size="sm"
+            variant="outline"
             :disabled="!canDownloadHistory"
             @click="downloadHistory"
           >
-            <span class="i-heroicons-arrow-down-tray h-3.5 w-3.5" aria-hidden="true" />
+            <span class="zr-icon i-heroicons-arrow-down-tray" aria-hidden="true" />
             下载 CSV
           </AuxlineBtn>
         </div>
-        <div class="divide-y divide-[var(--auxline-line)] border-y border-[var(--auxline-line)]">
-          <div class="px-[var(--zr-gutter)] py-6">
+        <AuxlineEmpty v-if="historyError" tone="error" title="历史数据加载失败">
+          <AuxlineBtn size="sm" variant="outline" @click="refreshHistory()">
+            重试
+          </AuxlineBtn>
+        </AuxlineEmpty>
+        <template v-else>
+          <div class="zr-panel-body">
             <BilibiliAuthorFansHistoryChart
               :items="historyItems"
               :loading="historyPending"
-              :height="260"
+              :height="240"
             />
           </div>
-          <BilibiliAuthorFansHistoryHeatmap
-            :items="historyItems"
-            :loading="historyPending"
-          />
+          <div class="border-t border-[var(--auxline-line)]">
+            <BilibiliAuthorFansHistoryHeatmap
+              :items="historyItems"
+              :loading="historyPending"
+            />
+          </div>
+        </template>
+      </section>
+
+      <!-- 明细表：每页 10 条 -->
+      <section v-if="!historyError" class="zr-panel">
+        <div class="zr-panel-head">
+          <h2 class="zr-panel-title">
+            历史明细
+          </h2>
+          <span v-if="totalPages > 1" class="text-xs text-[var(--auxline-fg-muted)]">第 {{ currentPage }} / {{ totalPages }} 页</span>
         </div>
         <div class="overflow-x-auto">
-          <div class="min-w-[340px]">
+          <div class="min-w-[320px]">
             <div ref="historyTableHeaderRef" class="zr-table-head zr-cols-history">
               <span v-for="item in historyHeaders" :key="item.key" :class="item.align">
                 {{ item.label }}
               </span>
             </div>
             <template v-if="historyPending">
-              <div v-for="index in historySkeletonRows" :key="index" class="zr-table-row zr-cols-history">
+              <div v-for="index in historySkeletonRows" :key="index" class="zr-table-row zr-cols-history" aria-hidden="true">
                 <span
                   v-for="cellIndex in 4"
                   :key="cellIndex"
-                  class="h-3.5 w-full rounded bg-[var(--auxline-bg-emphasis)]"
-                  aria-hidden="true"
+                  class="zr-skel h-3.5 w-full rounded"
                 />
               </div>
             </template>
-            <p v-else-if="totalHistory === 0" class="zr-empty">
-              暂无历史数据
-            </p>
+            <AuxlineEmpty
+              v-else-if="totalHistory === 0"
+              compact
+              icon="i-heroicons-chart-bar"
+              title="暂无历史数据"
+            />
             <template v-else>
               <div v-for="row in pagedHistory" :key="row.id" class="zr-table-row zr-cols-history">
                 <span class="whitespace-nowrap text-left text-[var(--auxline-fg-2)]">{{ formatTimestamp(row.createdAt) }}</span>
-                <span class="text-right">{{ formatCount(row.fans) }}</span>
+                <span class="text-right font-medium">{{ formatCount(row.fans) }}</span>
                 <span class="text-right" :class="deltaClass(row.rate7)">{{ formatDelta(row.rate7) }}</span>
                 <span class="text-right" :class="deltaClass(row.rate1)">{{ formatDelta(row.rate1) }}</span>
               </div>
@@ -942,7 +995,7 @@ onMounted(() => {
         </div>
         <div v-if="totalHistory > 0" class="zr-pager">
           <AuxlineBtn size="sm" :disabled="currentPage <= 1" @click="goPrevPage">
-            <span class="i-heroicons-chevron-left h-3.5 w-3.5" aria-hidden="true" />
+            <span class="zr-icon i-heroicons-chevron-left" aria-hidden="true" />
             上一页
           </AuxlineBtn>
           <span class="text-xs text-[var(--auxline-fg-muted)]">
@@ -950,35 +1003,32 @@ onMounted(() => {
           </span>
           <AuxlineBtn size="sm" :disabled="totalPages === 0 || currentPage >= totalPages" @click="goNextPage">
             下一页
-            <span class="i-heroicons-chevron-right h-3.5 w-3.5" aria-hidden="true" />
+            <span class="zr-icon i-heroicons-chevron-right" aria-hidden="true" />
           </AuxlineBtn>
         </div>
-        <p v-if="historyError" class="px-[var(--zr-gutter)] pb-4 text-xs text-red-500">
-          历史数据加载失败
-        </p>
       </section>
 
       <!-- 直播礼物聚合 -->
-      <section v-if="showAggregation" class="border-b border-[var(--auxline-line)]">
-        <div class="zr-block-head flex-wrap">
-          <h2 class="zr-section-title">
+      <section v-if="showAggregation" class="zr-panel">
+        <div class="zr-panel-head">
+          <h2 class="zr-panel-title">
             直播礼物<small v-if="aggregationTotal > 0">{{ aggregationTotal }} 条</small>
             <a
               :href="liveRoomLink(aggregationRoomLabel)"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 text-xs font-normal text-[var(--auxline-fg-muted)] hover:text-[var(--auxline-fg)]"
+              class="inline-flex items-center gap-1 text-xs font-normal text-[var(--auxline-fg-muted)] hover:text-[var(--zr-accent)]"
             >
               直播间 <span class="font-mono">{{ aggregationRoomLabel }}</span>
-              <span class="i-heroicons-arrow-up-right h-3 w-3" aria-hidden="true" />
+              <span class="zr-icon i-heroicons-arrow-up-right" aria-hidden="true" />
             </a>
           </h2>
-          <dl class="m-0 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px]">
+          <dl class="m-0 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px]">
             <div class="flex items-baseline gap-1.5">
               <dt class="text-[var(--auxline-fg-muted)]">
                 日
               </dt>
-              <dd class="m-0">
+              <dd class="m-0 font-medium">
                 {{ formatAmountValue(aggregationTotals?.day ?? null) }}
               </dd>
             </div>
@@ -986,7 +1036,7 @@ onMounted(() => {
               <dt class="text-[var(--auxline-fg-muted)]">
                 周
               </dt>
-              <dd class="m-0">
+              <dd class="m-0 font-medium">
                 {{ formatAmountValue(aggregationTotals?.week ?? null) }}
               </dd>
             </div>
@@ -994,35 +1044,40 @@ onMounted(() => {
               <dt class="text-[var(--auxline-fg-muted)]">
                 月
               </dt>
-              <dd class="m-0">
+              <dd class="m-0 font-medium">
                 {{ formatAmountValue(aggregationTotals?.month ?? null) }}
               </dd>
             </div>
           </dl>
         </div>
-        <div class="border-t border-[var(--auxline-line)]">
-          <template v-if="aggregationPending">
-            <div
-              v-for="index in aggregationSkeletonRows"
-              :key="index"
-              class="zr-table-row"
-              :style="{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }"
-            >
-              <span
-                v-for="cellIndex in 4"
-                :key="cellIndex"
-                class="h-3.5 w-full rounded bg-[var(--auxline-bg-emphasis)]"
-                aria-hidden="true"
-              />
-            </div>
-          </template>
-          <p
-            v-else-if="aggregationColumns.length === 0 || aggregationItems.length === 0"
-            class="zr-empty"
+        <template v-if="aggregationPending">
+          <div
+            v-for="index in aggregationSkeletonRows"
+            :key="index"
+            class="zr-table-row"
+            :style="{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }"
+            aria-hidden="true"
           >
-            暂无礼物聚合数据
-          </p>
-          <template v-else>
+            <span
+              v-for="cellIndex in 4"
+              :key="cellIndex"
+              class="zr-skel h-3.5 w-full rounded"
+            />
+          </div>
+        </template>
+        <AuxlineEmpty v-else-if="aggregationError" compact tone="error" title="直播礼物聚合加载失败">
+          <AuxlineBtn size="sm" variant="outline" @click="refreshAggregation()">
+            重试
+          </AuxlineBtn>
+        </AuxlineEmpty>
+        <AuxlineEmpty
+          v-else-if="aggregationColumns.length === 0 || aggregationItems.length === 0"
+          compact
+          icon="i-heroicons-gift"
+          title="暂无礼物聚合数据"
+        />
+        <div v-else class="overflow-x-auto">
+          <div class="min-w-[320px]">
             <div
               ref="aggregationTableHeaderRef"
               class="zr-table-head"
@@ -1046,11 +1101,11 @@ onMounted(() => {
                 {{ formatAggregationValue(column, row[column] ?? null) }}
               </span>
             </div>
-          </template>
+          </div>
         </div>
-        <div v-if="aggregationTotal > 0" class="zr-pager">
+        <div v-if="aggregationTotal > 0 && !aggregationError" class="zr-pager">
           <AuxlineBtn size="sm" :disabled="aggregationCurrentPage <= 1" @click="goPrevAggregationPage">
-            <span class="i-heroicons-chevron-left h-3.5 w-3.5" aria-hidden="true" />
+            <span class="zr-icon i-heroicons-chevron-left" aria-hidden="true" />
             上一页
           </AuxlineBtn>
           <span class="text-xs text-[var(--auxline-fg-muted)]">
@@ -1062,32 +1117,37 @@ onMounted(() => {
             @click="goNextAggregationPage"
           >
             下一页
-            <span class="i-heroicons-chevron-right h-3.5 w-3.5" aria-hidden="true" />
+            <span class="zr-icon i-heroicons-chevron-right" aria-hidden="true" />
           </AuxlineBtn>
         </div>
-        <p v-if="aggregationError" class="px-[var(--zr-gutter)] pb-4 text-xs text-red-500">
-          直播礼物聚合加载失败
-        </p>
       </section>
     </template>
-    <p
-      v-else
-      class="zr-empty"
-    >
-      未找到该 UP 主
-    </p>
-    <p v-if="error" class="px-[var(--zr-gutter)] py-4 text-xs text-red-500">
-      详情加载失败
-    </p>
+    <div v-else class="zr-panel">
+      <AuxlineEmpty
+        icon="i-heroicons-user-circle"
+        title="未收录该 UP 主"
+      >
+        <AuxlineBtn to="/bilibili" size="sm" variant="outline">
+          去搜索 UP 主
+        </AuxlineBtn>
+      </AuxlineEmpty>
+    </div>
   </section>
 </template>
 
 <style>
+.zr-author-head { display: flex; flex-direction: column; gap: 16px; padding: var(--zr-pad); }
+.zr-author-actions { display: flex; flex: none; flex-direction: row; align-items: center; gap: 12px; }
+@container content (min-width: 640px) {
+  .zr-author-head { flex-direction: row; align-items: flex-start; justify-content: space-between; padding: 20px; }
+  .zr-author-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+}
+
 /* 时间序列表：时间列吃掉剩余宽度，数字列定宽右对齐、挨在一起便于横向比较 */
 .zr-cols-history { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(88px, 140px)); }
 /* 窄屏压缩列宽和间距；带上表格类名，确保压过全局 .zr-table-row 的 gap 与字号 */
 @media (max-width: 639px) {
-  .zr-table-head.zr-cols-history, .zr-table-row.zr-cols-history { grid-template-columns: minmax(112px, 1fr) repeat(3, minmax(52px, 1fr)); gap: 8px; }
-  .zr-table-row.zr-cols-history { font-size: 13px; }
+  .zr-table-head.zr-cols-history, .zr-table-row.zr-cols-history { grid-template-columns: minmax(108px, 1fr) repeat(3, minmax(50px, 1fr)); gap: 8px; }
+  .zr-table-row.zr-cols-history { font-size: 12px; }
 }
 </style>

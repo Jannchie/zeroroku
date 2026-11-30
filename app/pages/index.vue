@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { formatDateTime } from '~~/lib/formatDateTime'
 
 type PixiModule = typeof import('pixi.js')
@@ -22,7 +22,7 @@ const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const canvasVisible = ref(false)
 const logEnabled = ref(false)
-const logLines = ref<string[]>([])
+const logLines = shallowRef<{ id: number, text: string }[]>([])
 const modelPath = '/l2d/06-v2.1024/06-v2.model3.json'
 const logToggleLabel = computed(() => (logEnabled.value ? '关闭日志' : '开启日志'))
 
@@ -32,11 +32,12 @@ useSeoMeta({
 
 const searchQuery = ref('')
 const quickLinks = [
-  { label: '粉丝总榜', desc: '粉丝数最多的 50 位 UP 主', to: '/bilibili/rank' },
-  { label: '涨粉榜', desc: '近 7 日粉丝增长最多', to: '/bilibili/rank/rate7/desc' },
-  { label: '掉粉榜', desc: '近 7 日粉丝流失最多', to: '/bilibili/rank/rate7/asc' },
-  { label: '观测者榜', desc: '站内用户按经验值排名', to: '/rank' },
-  { label: '关于本站', desc: '致观测者的一封公开信', to: '/open-letter' },
+  { label: '粉丝总榜', to: '/bilibili/rank', icon: 'i-heroicons-trophy' },
+  { label: '7 日涨粉榜', to: '/bilibili/rank/rate7/desc', icon: 'i-heroicons-arrow-trending-up' },
+  { label: '7 日掉粉榜', to: '/bilibili/rank/rate7/asc', icon: 'i-heroicons-arrow-trending-down' },
+  { label: '直播收入榜', to: '/bilibili/live/rank', icon: 'i-heroicons-gift' },
+  { label: '观测者榜', to: '/rank', icon: 'i-heroicons-users' },
+  { label: '关于本站', to: '/open-letter', icon: 'i-heroicons-information-circle' },
 ]
 
 // 首页只负责把关键词带到搜索页，结果在 /bilibili 展示
@@ -50,7 +51,7 @@ function submitSearch() {
 
 let app: import('pixi.js').Application | null = null
 let live2dModel: import('@jannchie/pixi-live2d-display/cubism4').Live2DModel | null = null
-let resizeHandler: (() => void) | null = null
+let resizeObserver: ResizeObserver | null = null
 let fadeTimer: ReturnType<typeof setTimeout> | null = null
 let logSource: EventSource | null = null
 let logFlushTimer: ReturnType<typeof setTimeout> | null = null
@@ -59,11 +60,11 @@ let disposed = false
 const cubismCoreSrc = '/vendor/live2d/live2dcubismcore.min.js'
 const canvasFadeDelay = 500
 const maxLogLines = 32
-const logLineLimit = maxLogLines
 const logFlushInterval = 60
 const logStreamUrl = '/api/logs/stream'
 let cubismCorePromise: Promise<void> | null = null
-const logBuffer: string[] = []
+let logBuffer: string[] = []
+let logLineId = 0
 const eyeOpenParamIds = ['ParamEyeLOpen', 'ParamEyeROpen'] as const
 const eyeClosedValue = 0
 const eyeOpenValue = 1
@@ -86,7 +87,7 @@ function resetLogState() {
     globalThis.clearTimeout(logFlushTimer)
     logFlushTimer = null
   }
-  logBuffer.length = 0
+  logBuffer = []
   logLines.value = []
 }
 
@@ -361,6 +362,10 @@ function queueLogLines(lines: string[]) {
     return
   }
   logBuffer.push(...lines)
+  // 一次 flush 最多显示 maxLogLines 行，更早的直接丢掉
+  if (logBuffer.length > maxLogLines) {
+    logBuffer = logBuffer.slice(-maxLogLines)
+  }
   if (!logFlushTimer) {
     logFlushTimer = globalThis.setTimeout(flushLogBuffer, logFlushInterval)
   }
@@ -372,12 +377,10 @@ function flushLogBuffer() {
     return
   }
 
-  const nextLines = logLines.value
-  nextLines.push(...logBuffer)
-  logBuffer.length = 0
-  if (nextLines.length > logLineLimit) {
-    nextLines.splice(0, nextLines.length - logLineLimit)
-  }
+  // 每行带自增 id 做 key，窗口滑动时 Vue 只增删首尾，不逐行重写
+  const incoming = logBuffer.map(text => ({ id: logLineId++, text }))
+  logBuffer = []
+  logLines.value = [...logLines.value, ...incoming].slice(-maxLogLines)
 }
 
 function appendLogLines(raw: string, eventType?: string) {
@@ -387,7 +390,7 @@ function appendLogLines(raw: string, eventType?: string) {
 }
 
 function connectLogStream() {
-  if (!logEnabled.value || logSource || globalThis.EventSource === undefined) {
+  if (logSource || globalThis.EventSource === undefined) {
     return
   }
 
@@ -420,12 +423,19 @@ watch(logEnabled, (enabled) => {
   applyLogLive2DState(enabled)
 })
 
+// 立绘在模型画布（1200 × 2000）里实际占的范围，按比例记。模型只画到膝盖，底边是一刀切的
+const figureBox = { left: 0.12, right: 0.88, top: 0.055, bottom: 0.875 } as const
+// 矮而宽的舞台（窄屏的页眉）只露上半身，高的舞台放下整个立绘
+const bustAspect = 1.2
+const figureHeadroom = 0.04
+
 function fitModel() {
-  if (!app || !app.renderer || !live2dModel) {
+  const container = containerRef.value
+  if (!app || !app.renderer || !live2dModel || !container) {
     return
   }
 
-  const { width, height } = app.renderer
+  const { width, height } = app.screen
   if (width === 0 || height === 0) {
     return
   }
@@ -435,19 +445,54 @@ function fitModel() {
     return
   }
 
-  const scale = Math.min(width / bounds.width, height / bounds.height) * 0.8
+  const figureWidth = bounds.width * (figureBox.right - figureBox.left)
+  const figureHeight = bounds.height * (figureBox.bottom - figureBox.top)
+  const centerX = bounds.x + bounds.width * (figureBox.left + figureBox.right) / 2
+  const isBust = height < width * bustAspect
 
-  live2dModel.pivot.set(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
-  live2dModel.scale.set(scale)
-  live2dModel.position.set(width / 2, height / 2)
+  let fadeFrom: number
+  if (isBust) {
+    // 撑满宽度、头顶贴上沿，下半身被舞台底边裁掉
+    const scale = width / figureWidth
+    live2dModel.pivot.set(centerX, bounds.y + bounds.height * figureBox.top)
+    live2dModel.scale.set(scale)
+    live2dModel.position.set(width / 2, height * figureHeadroom)
+    fadeFrom = height * 0.82
+  }
+  else {
+    // 脚下贴住舞台底边，尽量放大但不超出舞台
+    const scale = Math.min(width / figureWidth, height * (1 - figureHeadroom) / figureHeight)
+    live2dModel.pivot.set(centerX, bounds.y + bounds.height * figureBox.bottom)
+    live2dModel.scale.set(scale)
+    live2dModel.position.set(width / 2, height)
+    fadeFrom = height - figureHeight * scale * 0.16
+  }
+  // 底部从哪里开始渐隐交给 CSS，把模型的切边化进页面
+  const stage = container.parentElement ?? container
+  stage.style.setProperty('--zr-figure-fade', `${Math.round(fadeFrom)}px`)
+}
+
+// 侧栏、右侧面板开合只改变舞台宽度、不触发 window resize，所以盯着容器本身；
+// 开合动画期间会连续触发，合并到每帧最多重算一次
+let stageResizeFrame: number | null = null
+function syncStageSize() {
+  if (stageResizeFrame !== null) {
+    return
+  }
+  stageResizeFrame = globalThis.requestAnimationFrame(() => {
+    stageResizeFrame = null
+    if (!app || !app.renderer) {
+      return
+    }
+    app.resize()
+    fitModel()
+  })
 }
 
 onMounted(async () => {
   if (!containerRef.value || !canvasRef.value) {
     return
   }
-
-  canvasVisible.value = false
 
   try {
     await loadCubismCore()
@@ -477,7 +522,7 @@ onMounted(async () => {
     resizeTo: containerRef.value,
     canvas: canvasRef.value,
     antialias: true,
-    resolution: window.devicePixelRatio || 1,
+    resolution: Math.min(window.devicePixelRatio || 1, 2),
     autoDensity: true,
     backgroundAlpha: 0,
     powerPreference: 'high-performance',
@@ -512,14 +557,14 @@ onMounted(async () => {
 
   applyLogLive2DState(logEnabled.value)
 
+  // 看板娘多数时间只是待机动画，30 帧足够
+  app.ticker.maxFPS = 30
   live2dModel.setRenderer(app.renderer as PixiRenderer)
   app.stage.addChild(live2dModel)
 
   fitModel()
-  resizeHandler = () => {
-    fitModel()
-  }
-  window.addEventListener('resize', resizeHandler)
+  resizeObserver = new ResizeObserver(syncStageSize)
+  resizeObserver.observe(containerRef.value)
 
   fadeTimer = globalThis.setTimeout(() => {
     if (!disposed) {
@@ -540,9 +585,11 @@ onBeforeUnmount(() => {
     fadeTimer = null
   }
 
-  if (resizeHandler) {
-    window.removeEventListener('resize', resizeHandler)
-    resizeHandler = null
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  if (stageResizeFrame !== null) {
+    globalThis.cancelAnimationFrame(stageResizeFrame)
+    stageResizeFrame = null
   }
 
   if (live2dModel) {
@@ -565,81 +612,174 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- 左：标题、搜索、常用入口；右：看板娘。窄屏上下排，看板娘在后 -->
-  <div class="zr-home">
-  <section class="zr-home-intro">
-    <header>
-      <h1 class="zr-page-title">
-        ZeroRoku
-      </h1>
-      <p class="zr-page-sub">
-        06 数据观测站 · 持续记录 B 站 UP 主的粉丝变化
-      </p>
-    </header>
-    <form class="mt-8" role="search" @submit.prevent="submitSearch">
-      <BilibiliAuthorSearchBox v-model="searchQuery" />
-    </form>
-    <nav class="zr-home-links" aria-label="常用入口">
-      <NuxtLink
-        v-for="item in quickLinks"
-        :key="item.to"
-        :to="item.to"
-        class="zr-row zr-row-link zr-home-link"
-      >
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="zr-row-name">{{ item.label }}</span>
-          <span class="zr-row-meta truncate">{{ item.desc }}</span>
-        </span>
-        <span class="i-heroicons-chevron-right h-4 w-4 shrink-0 text-[var(--auxline-fg-muted)]" aria-hidden="true" />
-      </NuxtLink>
-    </nav>
-  </section>
-  <div class="zr-home-stage">
-    <div class="pointer-events-none absolute inset-0 z-0">
-      <div v-if="logEnabled" class="w-full max-h-[46rem] overflow-hidden">
-        <div class="flex flex-col gap-0 px-[var(--zr-gutter)] py-6 font-mono text-xs leading-5 text-[var(--auxline-fg-muted)] opacity-60">
+  <div class="zr-page zr-page--wide zr-home">
+    <!--
+      首页是一整块舞台：看板娘直接站在页面右缘（宽屏随滚动留在视口里），日志流铺在她身后；
+      搜索、入口、榜单预览顺着左边排下来，不再各自装进卡片。窄屏时她退到页眉右上角，只露上半身
+    -->
+    <div class="zr-home-stage" role="img" aria-label="看板娘">
+      <div class="zr-home-stage-pin">
+        <div v-if="logEnabled" class="zr-home-log" aria-hidden="true">
           <div
-            v-for="(line, index) in logLines"
-            :key="`log-line-${index}`"
+            v-for="line in logLines"
+            :key="line.id"
             class="whitespace-pre-wrap break-all"
           >
-            {{ line }}
+            {{ line.text }}
           </div>
+        </div>
+        <div ref="containerRef" class="zr-home-figure">
+          <canvas
+            ref="canvasRef"
+            class="block h-full w-full transition-opacity duration-500 ease-out"
+            :class="canvasVisible ? 'opacity-100' : 'opacity-0'"
+          />
         </div>
       </div>
     </div>
-    <div class="absolute right-5 top-4 z-20 sm:right-8">
+    <header class="zr-home-head">
+      <div class="min-w-0">
+        <h1 class="zr-home-title">
+          ZeroRoku
+        </h1>
+        <p class="zr-home-sub">
+          06 数据观测站
+        </p>
+      </div>
       <AuxlineBtn
-        size="xs"
-        :variant="logEnabled ? 'contrast' : 'solid'"
+        size="sm"
+        variant="outline"
         :aria-pressed="logEnabled"
         @click="toggleLogStream"
       >
+        <span class="zr-dot" :class="logEnabled ? 'text-[var(--zr-success)]' : 'text-[var(--auxline-line-strong)]'" aria-hidden="true" />
         {{ logToggleLabel }}
       </AuxlineBtn>
+    </header>
+    <div class="zr-home-main">
+      <form class="zr-home-search" role="search" @submit.prevent="submitSearch">
+        <BilibiliAuthorSearchBox v-model="searchQuery" />
+      </form>
+      <nav class="zr-home-links" aria-label="常用入口">
+        <NuxtLink
+          v-for="item in quickLinks"
+          :key="item.to"
+          :to="item.to"
+          class="zr-home-link"
+        >
+          <span class="zr-home-link-icon" aria-hidden="true">
+            <span class="zr-icon" :class="item.icon" />
+          </span>
+          <span class="zr-home-link-label">{{ item.label }}</span>
+        </NuxtLink>
+      </nav>
+      <div class="zr-home-previews">
+        <BilibiliRankPreview
+          title="7 日涨粉"
+          to="/bilibili/rank/rate7/desc"
+          api-url="/api/bilibili/fans-trend?period=7&direction=up"
+          value-key="delta"
+          show-sign
+        />
+        <BilibiliRankPreview
+          title="粉丝总榜"
+          to="/bilibili/rank"
+          api-url="/api/bilibili/fans-ranking"
+          value-key="fans"
+        />
+      </div>
     </div>
-    <div ref="containerRef" class="relative z-10 h-full w-full">
-      <canvas
-        ref="canvasRef"
-        class="block h-full w-full transition-opacity duration-500 ease-out"
-        :class="canvasVisible ? 'opacity-100' : 'opacity-0'"
-      />
-    </div>
-  </div>
   </div>
 </template>
 
 <style>
-/* 首页两栏：左栏 440 定宽放文字与入口，右栏放看板娘；flex-1 撑满页头与页脚之间 */
-.zr-home { display: flex; flex: 1; flex-direction: column; }
-.zr-home-intro { display: flex; flex-direction: column; padding: 40px var(--zr-gutter) 32px; }
-.zr-home-stage { position: relative; flex: 1; min-height: 60vh; overflow: hidden; border-top: 1px solid var(--auxline-line); }
-.zr-home-links { display: flex; flex-direction: column; margin-top: 32px; border-top: 1px solid var(--auxline-line); }
-/* 列表行（.zr-row）在左栏里贴齐文字边，悬停底色向两侧多出 12 */
-.zr-home-links .zr-home-link { padding: 8px 12px; margin: 0 -12px; }
-@media (min-width: 1024px) {
-  .zr-home { flex-direction: row; }
-  .zr-home-intro { width: 440px; flex: none; padding-top: 56px; border-right: 1px solid var(--auxline-line); }
-  .zr-home-stage { min-height: 0; border-top: 0; }
+/*
+ * 首页：一整块舞台，没有卡片。
+ * 两种形态按内容区宽度（容器查询，容器是 layouts/default.vue 的 .zr-app-content）切换——
+ * 侧栏、右侧面板开合都会改变内容区宽度，所以不看视口：
+ *   窄（< 700）：看板娘在页眉右上角露上半身，下沿藏进搜索框背后
+ *   宽（≥ 700）：看板娘站在页面右缘，高度跟视口走，内容滚动时她留在原地
+ */
+/* 写成 .zr-page.zr-home：gap / padding 要压过 base.css 的 .zr-page，不能指望样式表加载顺序 */
+.zr-page.zr-home {
+  position: relative; flex: 1; gap: 16px;
+  --zr-home-stage-w: min(58cqw, 280px);
+  --zr-home-hero-h: 196px;
+}
+
+/* —— 舞台 —— */
+.zr-home-stage { position: absolute; top: 0; right: 0; z-index: 0; width: var(--zr-home-stage-w); height: var(--zr-home-hero-h); pointer-events: none; }
+.zr-home-stage-pin { position: relative; height: 100%; overflow: hidden; }
+/* 日志流：铺在看板娘身后，朝内容一侧和底部渐隐 */
+.zr-home-log {
+  position: absolute; inset: 0; overflow: hidden; padding: 12px var(--zr-gutter) 0 12px;
+  font-family: var(--zr-font-mono); font-size: 12px; line-height: 20px; color: var(--auxline-fg-muted); opacity: .75;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+/* 立绘：模型只画到膝盖，底部按 fitModel 给的位置渐隐，切边化进页面 */
+.zr-home-figure {
+  position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 var(--zr-figure-fade, 80%), transparent);
+  mask-image: linear-gradient(to bottom, #000 var(--zr-figure-fade, 80%), transparent);
+}
+
+/* —— 页眉：标题 + 日志开关 —— */
+.zr-home-head { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 140px; padding: 4px 2px 0; }
+.zr-home-title { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.zr-home-sub { margin-top: 4px; font-size: 13px; color: var(--auxline-fg-muted); }
+
+/* —— 左侧内容 —— */
+.zr-home-main { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; gap: 20px; container: homemain / inline-size; }
+.zr-home-search .zr-search { height: 52px; padding: 0 8px 0 16px; border-radius: var(--zr-radius-lg); box-shadow: var(--zr-shadow-sm); }
+.zr-home-search .zr-search:focus-within { box-shadow: 0 0 0 3px var(--zr-accent-soft), var(--zr-shadow-sm); }
+.zr-home-search .zr-search input { font-size: 15px; }
+
+/* 入口：不带边框的一排图标链接，悬停才有底。窄的时候图标在上、文字在下 */
+.zr-home-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
+.zr-home-link {
+  display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px;
+  border-radius: var(--zr-radius-lg); font-size: 13px; font-weight: 500; line-height: 1.35; text-align: center; color: var(--auxline-fg);
+  transition: background-color var(--zr-dur-fast);
+}
+.zr-home-link:hover { background: var(--auxline-bg-hover); }
+.zr-home-link:active { background: var(--zr-bg-active); }
+.zr-home-link-icon {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: var(--zr-radius-lg); background: var(--zr-accent-soft); color: var(--zr-accent);
+}
+.zr-home-link-label { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.zr-home-previews { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 32px; }
+
+@container homemain (min-width: 400px) {
+  .zr-home-link { flex-direction: row; gap: 10px; padding: 8px; font-size: 14px; text-align: left; }
+  .zr-home-link-icon { width: 36px; height: 36px; border-radius: var(--zr-radius); }
+}
+@container homemain (min-width: 620px) {
+  .zr-home-previews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container homemain (min-width: 780px) {
+  .zr-home-links { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@container content (min-width: 700px) {
+  .zr-page.zr-home { gap: 28px; padding-top: 32px; --zr-home-stage-w: clamp(290px, 42cqw, 600px); }
+  .zr-home-stage { bottom: 0; height: auto; }
+  .zr-home-stage-pin { position: sticky; top: 0; height: min(100%, calc(100svh - var(--zr-topbar-h))); }
+  .zr-home-log {
+    padding-top: 76px;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28%), linear-gradient(to bottom, #000 70%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 28%), linear-gradient(to bottom, #000 70%, transparent);
+    mask-composite: intersect;
+  }
+  .zr-home-head { flex-direction: row; justify-content: space-between; min-height: 0; }
+  .zr-home-title { font-size: 40px; }
+  .zr-home-sub { font-size: 14px; }
+  .zr-home-main { gap: 28px; padding-right: calc(var(--zr-home-stage-w) - var(--zr-gutter)); }
+}
+/* 有底部标签栏的视口：看板娘的高度让出标签栏 */
+@media (max-width: 1023px) {
+  .zr-home-stage-pin { max-height: calc(100svh - var(--zr-topbar-h) - var(--zr-tabbar-h) - env(safe-area-inset-bottom)); }
 }
 </style>

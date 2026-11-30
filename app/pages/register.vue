@@ -101,7 +101,7 @@ async function register(): Promise<void> {
 </script>
 
 <template>
-  <AuxlineAuthPanel title="注册" subtitle="创建账号后需要先验证邮箱">
+  <AuxlineAuthPanel title="注册">
     <form
       class="zr-auth-form"
       @submit.prevent="register"

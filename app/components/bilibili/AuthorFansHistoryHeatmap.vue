@@ -237,23 +237,26 @@ const gridStyle = computed(() => ({
 </script>
 
 <template>
-  <div class="heatmap-root flex flex-col gap-3 px-[var(--zr-gutter)] py-4">
+  <div class="heatmap-root flex flex-col gap-3 p-[var(--zr-pad)]">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <span class="auxline-label text-[var(--auxline-fg-muted)]">
-        粉丝日变化
+      <span class="text-xs font-medium text-[var(--auxline-fg-2)]">
+        粉丝日变化<span class="ml-2 font-normal text-[var(--auxline-fg-muted)]">近 {{ calendarData.weeks }} 周</span>
+      </span>
+      <span class="heatmap-legend" aria-hidden="true">
+        掉粉
+        <span v-for="level in [4, 3, 2, 1]" :key="`neg-${level}`" class="heatmap-cell" data-sign="neg" :data-level="level" />
+        <span class="heatmap-cell" />
+        <span v-for="level in [1, 2, 3, 4]" :key="`pos-${level}`" class="heatmap-cell" data-sign="pos" :data-level="level" />
+        涨粉
       </span>
     </div>
 
-    <div v-if="props.loading" class="flex min-h-[120px] items-center justify-center bg-[var(--auxline-bg-emphasis)]">
-      <span class="auxline-label text-[var(--auxline-fg-muted)]">
-        加载中
-      </span>
-    </div>
+    <div v-if="props.loading" class="zr-skel min-h-[120px] rounded-lg" aria-hidden="true" />
     <div
       v-else-if="!calendarData.hasData"
-      class="flex min-h-[120px] items-center justify-center bg-[var(--auxline-bg-emphasis)]"
+      class="flex min-h-[120px] items-center justify-center rounded-lg bg-[var(--auxline-bg-emphasis)]"
     >
-      <span class="auxline-label text-[var(--auxline-fg-muted)]">
+      <span class="text-xs text-[var(--auxline-fg-muted)]">
         暂无数据
       </span>
     </div>
@@ -289,25 +292,27 @@ const gridStyle = computed(() => ({
 }
 
 :global(.heatmap-root) {
-  --heatmap-pos-1: #ffdbe9;
-  --heatmap-pos-2: #ffc6de;
-  --heatmap-pos-3: #ffb1d3;
-  --heatmap-pos-4: #ff9cc8;
-  --heatmap-neg-1: #e9f7f0;
-  --heatmap-neg-2: #d8f0e5;
-  --heatmap-neg-3: #c7e9da;
-  --heatmap-neg-4: #b6e2cf;
+  /* 涨用成功色、跌用危险色，四档深浅；与数字卡、表格里的涨跌着色一致，亮暗两套自动跟随 token */
+  --heatmap-pos-1: color-mix(in srgb, var(--zr-success) 18%, var(--auxline-bg));
+  --heatmap-pos-2: color-mix(in srgb, var(--zr-success) 38%, var(--auxline-bg));
+  --heatmap-pos-3: color-mix(in srgb, var(--zr-success) 62%, var(--auxline-bg));
+  --heatmap-pos-4: color-mix(in srgb, var(--zr-success) 88%, var(--auxline-bg));
+  --heatmap-neg-1: color-mix(in srgb, var(--zr-danger) 18%, var(--auxline-bg));
+  --heatmap-neg-2: color-mix(in srgb, var(--zr-danger) 38%, var(--auxline-bg));
+  --heatmap-neg-3: color-mix(in srgb, var(--zr-danger) 62%, var(--auxline-bg));
+  --heatmap-neg-4: color-mix(in srgb, var(--zr-danger) 88%, var(--auxline-bg));
 }
 
-:global([data-scheme='dark'] .heatmap-root) {
-  --heatmap-pos-1: #332d30;
-  --heatmap-pos-2: #41383c;
-  --heatmap-pos-3: #4f4348;
-  --heatmap-pos-4: #5d4e55;
-  --heatmap-neg-1: #2c332f;
-  --heatmap-neg-2: #37413a;
-  --heatmap-neg-3: #414f46;
-  --heatmap-neg-4: #4c5d52;
+.heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--auxline-fg-muted);
+}
+
+.heatmap-legend .heatmap-cell {
+  width: 10px;
 }
 
 .heatmap-cell {
@@ -315,38 +320,49 @@ const gridStyle = computed(() => ({
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 2px;
-  background-color: var(--auxline-bg-emphasis);
+  background-color: var(--auxline-bg-hover);
 }
 
 .heatmap-cell[data-sign='pos'][data-level='1'] {
-  background-color: var(--heatmap-pos-1, #ffdbe9);
+  background-color: var(--heatmap-pos-1);
 }
 
 .heatmap-cell[data-sign='pos'][data-level='2'] {
-  background-color: var(--heatmap-pos-2, #ffc6de);
+  background-color: var(--heatmap-pos-2);
 }
 
 .heatmap-cell[data-sign='pos'][data-level='3'] {
-  background-color: var(--heatmap-pos-3, #ffb1d3);
+  background-color: var(--heatmap-pos-3);
 }
 
 .heatmap-cell[data-sign='pos'][data-level='4'] {
-  background-color: var(--heatmap-pos-4, #ff9cc8);
+  background-color: var(--heatmap-pos-4);
 }
 
 .heatmap-cell[data-sign='neg'][data-level='1'] {
-  background-color: var(--heatmap-neg-1, #e9f7f0);
+  background-color: var(--heatmap-neg-1);
 }
 
 .heatmap-cell[data-sign='neg'][data-level='2'] {
-  background-color: var(--heatmap-neg-2, #d8f0e5);
+  background-color: var(--heatmap-neg-2);
 }
 
 .heatmap-cell[data-sign='neg'][data-level='3'] {
-  background-color: var(--heatmap-neg-3, #c7e9da);
+  background-color: var(--heatmap-neg-3);
 }
 
 .heatmap-cell[data-sign='neg'][data-level='4'] {
-  background-color: var(--heatmap-neg-4, #b6e2cf);
+  background-color: var(--heatmap-neg-4);
+}
+
+/* 手机上格子很小，间隙收到 2px，别让空白比格子还宽 */
+@media (max-width: 639px) {
+  .heatmap-grid {
+    gap: 2px;
+  }
+
+  .heatmap-cell {
+    border-radius: 1px;
+  }
 }
 </style>
