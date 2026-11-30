@@ -12,9 +12,22 @@ export default defineEventHandler(async (event): Promise<void> => {
   const response = event.node.res
   response.flushHeaders?.()
 
+  // Listen on the response before any await: if the client disconnects while the
+  // session is being opened, a listener attached later would never fire and the
+  // session would be kept alive forever by the touch timer.
+  const closed = new Promise<void>((resolve) => {
+    if (response.destroyed) {
+      resolve()
+      return
+    }
+    response.once('close', () => resolve())
+    response.once('error', () => resolve())
+  })
+  const isClosed = () => response.writableEnded || response.destroyed
+
   let lastSent: number | null = null
   const sendCount = (count: number) => {
-    if (lastSent === count || response.writableEnded || response.destroyed) {
+    if (lastSent === count || isClosed()) {
       return
     }
     lastSent = count
@@ -22,30 +35,39 @@ export default defineEventHandler(async (event): Promise<void> => {
   }
 
   const unsubscribe = onlineCounter.subscribe(sendCount)
-  const session = await onlineCounter.openSession()
+  let session: { id: string, count: number }
+  try {
+    session = await onlineCounter.openSession()
+  }
+  catch (error) {
+    unsubscribe()
+    throw error
+  }
+
+  if (isClosed()) {
+    unsubscribe()
+    await onlineCounter.closeSession(session.id)
+    return
+  }
   sendCount(session.count)
 
   const keepAliveTimer = setInterval(() => {
-    if (response.writableEnded || response.destroyed) {
+    if (isClosed()) {
       return
     }
     response.write(':\n\n')
   }, HEARTBEAT_MS)
 
   const touchTimer = setInterval(() => {
+    if (isClosed()) {
+      return
+    }
     void onlineCounter.touch(session.id)
   }, HEARTBEAT_MS)
 
-  return await new Promise<void>((resolve) => {
-    const cleanup = () => {
-      clearInterval(keepAliveTimer)
-      clearInterval(touchTimer)
-      unsubscribe()
-      void onlineCounter.closeSession(session.id)
-      resolve()
-    }
-
-    event.node.req.on('close', cleanup)
-    event.node.req.on('error', cleanup)
-  })
+  await closed
+  clearInterval(keepAliveTimer)
+  clearInterval(touchTimer)
+  unsubscribe()
+  await onlineCounter.closeSession(session.id)
 })
