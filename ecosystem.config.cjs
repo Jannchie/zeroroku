@@ -5,7 +5,7 @@ module.exports = {
       script: '.output/server/index.mjs',
       cwd: __dirname,
       env_file: '.env',
-      instances: 2,
+      instances: 1,
       exec_mode: 'fork',
       env: {
         NODE_ENV: 'production',
