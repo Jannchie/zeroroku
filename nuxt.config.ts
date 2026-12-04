@@ -22,6 +22,8 @@ export default defineNuxtConfig({
   css: [
     '~/assets/css/tokens.css',
     '~/assets/css/base.css',
+    // 有序抖动的溶解图案（首页舞台、榜单数值条用来代替渐变）
+    '~/assets/css/dither-patterns.css',
   ],
   gtag: {
     id: 'G-BKT69PTJLE',

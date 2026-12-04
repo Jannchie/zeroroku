@@ -11,7 +11,6 @@ const schemeOptions = [
   { value: 'dark', label: '夜间', icon: 'i-heroicons-moon' },
 ] as const
 
-
 // 侧栏宽度只在 ≥1024 的常驻侧栏上生效，窄屏下侧栏是抽屉，这一项禁用
 const NAV_DOCK_QUERY = '(min-width: 1024px)'
 const navDocked = ref(true)

@@ -18,9 +18,12 @@ const onlineCountLabel = computed(() => {
   return Math.max(0, onlineCount.value).toString()
 })
 
-// 侧栏折叠 / 面板开合在首次绘制前就还原，避免加载后布局跳一下
+// 侧栏折叠 / 面板开合、上次的登录态在首次绘制前就还原，避免加载后布局跳一下
 useHead({
-  script: [{ key: 'zr-shell-boot', innerHTML: shellBootScript, tagPosition: 'head' }],
+  script: [
+    { key: 'zr-shell-boot', innerHTML: shellBootScript, tagPosition: 'head' },
+    { key: 'zr-auth-boot', innerHTML: authBootScript, tagPosition: 'head' },
+  ],
 })
 
 const isDrawerOpen = computed(() => navDrawerOpen.value || panelDrawerOpen.value)

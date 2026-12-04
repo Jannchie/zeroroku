@@ -127,15 +127,19 @@ onMounted(() => {
       <span v-if="total > 0" class="shrink-0">{{ formatCount(total) }} 条</span>
     </div>
     <!-- 未登录不摆一个禁用的输入框，只给一行登录入口 -->
-    <div
-      v-if="!isLoggedIn"
-      class="flex items-center justify-between gap-2 border-b border-[var(--auxline-line)] px-4 pb-3"
-    >
-      <span class="text-[13px] text-[var(--auxline-fg-2)]">登录后可评论</span>
-      <AuxlineBtn :to="loginLink" size="sm" variant="contrast">
-        登录
-      </AuxlineBtn>
-    </div>
+    <template v-if="!isLoggedIn">
+      <div class="zr-comment-guest flex items-center justify-between gap-2 border-b border-[var(--auxline-line)] px-4 pb-3">
+        <span class="text-[13px] text-[var(--auxline-fg-2)]">登录后可评论</span>
+        <AuxlineBtn :to="loginLink" size="sm" variant="contrast">
+          登录
+        </AuxlineBtn>
+      </div>
+      <!-- 上次是登录状态时（<html data-authed>），会话结果回来前用它代替上面那行：和输入框同样的结构，只占位、不显示，评论列表不会被顶下去 -->
+      <div class="zr-comment-reserve flex-col gap-2 border-b border-[var(--auxline-line)] px-4 pb-3" aria-hidden="true">
+        <textarea rows="3" disabled tabindex="-1" class="zr-input invisible w-full resize-none !text-[13px]" />
+        <div class="h-8" />
+      </div>
+    </template>
     <form
       v-else
       class="flex flex-col gap-2 border-b border-[var(--auxline-line)] px-4 pb-3"
@@ -223,3 +227,9 @@ onMounted(() => {
     </div>
   </section>
 </template>
+
+<style>
+.zr-comment-reserve { display: none; }
+:root[data-authed] .zr-comment-guest { display: none; }
+:root[data-authed] .zr-comment-reserve { display: flex; }
+</style>

@@ -170,14 +170,18 @@ const skeletonRows = Array.from({ length: 50 }, (_, index) => index)
         </div>
       </div>
       <template v-if="pending">
+        <!-- 骨架条放在正式的文字类里，行高跟真实行一样，数据回来时每一行都不挪位置 -->
         <div v-for="index in skeletonRows" :key="index" class="zr-row" aria-hidden="true">
           <span class="zr-skel ml-2 h-3 w-5 rounded" />
           <span class="zr-skel h-8 w-8 shrink-0 rounded-full" />
-          <span class="flex flex-1 flex-col gap-1.5">
-            <span class="zr-skel h-3.5 w-32 rounded" />
-            <span class="zr-skel h-3 w-20 rounded" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="zr-row-name"><span class="zr-skel inline-block h-3.5 w-32 max-w-full rounded align-middle" /></span>
+            <span class="zr-row-meta"><span class="zr-skel inline-block h-3 w-20 rounded align-middle" /></span>
           </span>
-          <span class="zr-skel h-3.5 w-20 rounded" />
+          <span class="flex shrink-0 flex-col items-end">
+            <span class="zr-row-value"><span class="zr-skel inline-block h-3.5 w-20 rounded align-middle" /></span>
+            <span v-if="props.showTrendMeta" class="zr-row-meta"><span class="zr-skel inline-block h-3 w-12 rounded align-middle" /></span>
+          </span>
         </div>
       </template>
       <AuxlineEmpty

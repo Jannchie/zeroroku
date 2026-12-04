@@ -428,6 +428,9 @@ const figureBox = { left: 0.12, right: 0.88, top: 0.055, bottom: 0.875 } as cons
 // 矮而宽的舞台（窄屏的页眉）只露上半身，高的舞台放下整个立绘
 const bustAspect = 1.2
 const figureHeadroom = 0.04
+// 底边溶解带备好的几档长度（px），和 scripts/gen-dither-patterns.ts 的 fadeLengths 是同一份。
+// 图案按整像素画、不能随意拉伸，所以按立绘大小挑最接近的一档
+const fadeLengths = [32, 48, 64, 80, 96, 128, 160, 192] as const
 
 function fitModel() {
   const container = containerRef.value
@@ -450,14 +453,14 @@ function fitModel() {
   const centerX = bounds.x + bounds.width * (figureBox.left + figureBox.right) / 2
   const isBust = height < width * bustAspect
 
-  let fadeFrom: number
+  let fadeTarget: number
   if (isBust) {
     // 撑满宽度、头顶贴上沿，下半身被舞台底边裁掉
     const scale = width / figureWidth
     live2dModel.pivot.set(centerX, bounds.y + bounds.height * figureBox.top)
     live2dModel.scale.set(scale)
     live2dModel.position.set(width / 2, height * figureHeadroom)
-    fadeFrom = height * 0.82
+    fadeTarget = height * 0.22
   }
   else {
     // 脚下贴住舞台底边，尽量放大但不超出舞台
@@ -465,11 +468,20 @@ function fitModel() {
     live2dModel.pivot.set(centerX, bounds.y + bounds.height * figureBox.bottom)
     live2dModel.scale.set(scale)
     live2dModel.position.set(width / 2, height)
-    fadeFrom = height - figureHeight * scale * 0.16
+    fadeTarget = figureHeight * scale * 0.2
   }
-  // 底部从哪里开始渐隐交给 CSS，把模型的切边化进页面
+  // 底部溶解带多长交给 CSS（日志流跟着用同一条），把模型的切边化进页面
   const stage = container.parentElement ?? container
-  stage.style.setProperty('--zr-figure-fade', `${Math.round(fadeFrom)}px`)
+  // --dz-u：图案一格折合多少 CSS 像素（非整数缩放的屏上不是 1），实际长度 = 档位 × 它
+  const unit = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--dz-u')) || 1
+  let fade: number = fadeLengths[0]
+  for (const length of fadeLengths) {
+    if (Math.abs(length * unit - fadeTarget) < Math.abs(fade * unit - fadeTarget)) {
+      fade = length
+    }
+  }
+  stage.style.setProperty('--zr-home-fade-img', `var(--dz-fade-${fade})`)
+  stage.style.setProperty('--zr-home-fade-len', `${fade}px`)
 }
 
 // 侧栏、右侧面板开合只改变舞台宽度、不触发 window resize，所以盯着容器本身；
@@ -705,23 +717,33 @@ onBeforeUnmount(() => {
   position: relative; flex: 1; gap: 16px;
   --zr-home-stage-w: min(58cqw, 280px);
   --zr-home-hero-h: 196px;
+  /* 舞台底边溶解带：窄屏舞台矮，留给它的只有 30 来 px */
+  --zr-home-fade-img: var(--dz-fade-48); --zr-home-fade-len: 48px;
 }
 
 /* —— 舞台 —— */
 .zr-home-stage { position: absolute; top: 0; right: 0; z-index: 0; width: var(--zr-home-stage-w); height: var(--zr-home-hero-h); pointer-events: none; }
 .zr-home-stage-pin { position: relative; height: 100%; overflow: hidden; }
-/* 日志流：铺在看板娘身后，朝内容一侧和底部渐隐 */
+/*
+ * 舞台上的渐隐都用有序抖动（Bayer）溶解，不用渐变：遮罩 = 上面一块实心 + 贴底一条「上密下疏」的图案横向平铺。
+ * 图案是 assets/css/dither-patterns.css 里的 --dz-*（1px 一格的位图），尺寸乘 --dz-u、再加 pixelated，让每格对齐设备像素、保持硬边
+ */
+.zr-home-log, .zr-home-figure {
+  image-rendering: pixelated;
+  --zr-home-fade-h: calc(var(--zr-home-fade-len) * var(--dz-u));
+  --zr-mask:
+    var(--zr-home-fade-img) 0 100% / calc(16px * var(--dz-u)) var(--zr-home-fade-h) repeat-x,
+    var(--dz-solid) 0 0 / 100% calc(100% - var(--zr-home-fade-h)) no-repeat;
+  -webkit-mask: var(--zr-mask); mask: var(--zr-mask);
+}
+/* 日志流：铺在看板娘身后，朝内容一侧和底部溶解 */
 .zr-home-log {
   position: absolute; inset: 0; overflow: hidden; padding: 12px var(--zr-gutter) 0 12px;
   font-family: var(--zr-font-mono); font-size: 12px; line-height: 20px; color: var(--auxline-fg-muted); opacity: .75;
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
-/* 立绘：模型只画到膝盖，底部按 fitModel 给的位置渐隐，切边化进页面 */
-.zr-home-figure {
-  position: absolute; inset: 0;
-  -webkit-mask-image: linear-gradient(to bottom, #000 var(--zr-figure-fade, 80%), transparent);
-  mask-image: linear-gradient(to bottom, #000 var(--zr-figure-fade, 80%), transparent);
-}
+/* 立绘：模型只画到膝盖（宽屏）或被舞台底边裁掉下半身（窄屏），底部溶解，把切边化进页面 */
+.zr-home-figure { position: absolute; inset: 0; }
+.zr-home-figure > canvas { image-rendering: auto; }
 
 /* —— 页眉：标题 + 日志开关 —— */
 .zr-home-head { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 140px; padding: 4px 2px 0; }
@@ -763,15 +785,21 @@ onBeforeUnmount(() => {
 }
 
 @container content (min-width: 700px) {
-  .zr-page.zr-home { gap: 28px; padding-top: 32px; --zr-home-stage-w: clamp(290px, 42cqw, 600px); }
+  .zr-page.zr-home {
+    gap: 28px; padding-top: 32px; --zr-home-stage-w: clamp(290px, 42cqw, 600px);
+    --zr-home-fade-img: var(--dz-fade-128); --zr-home-fade-len: 128px;
+  }
   .zr-home-stage { bottom: 0; height: auto; }
   .zr-home-stage-pin { position: sticky; top: 0; height: min(100%, calc(100svh - var(--zr-topbar-h))); }
+  /* 朝内容一侧再加一层「左疏右密」的图案（768px 宽，够盖住最宽 600px 的舞台），和底边那两层求交 */
   .zr-home-log {
     padding-top: 76px;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 28%), linear-gradient(to bottom, #000 70%, transparent);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to right, transparent, #000 28%), linear-gradient(to bottom, #000 70%, transparent);
-    mask-composite: intersect;
+    --zr-mask:
+      var(--dz-side) 0 0 / calc(768px * var(--dz-u)) calc(16px * var(--dz-u)) repeat-y,
+      var(--zr-home-fade-img) 0 100% / calc(16px * var(--dz-u)) var(--zr-home-fade-h) repeat-x,
+      var(--dz-solid) 0 0 / 100% calc(100% - var(--zr-home-fade-h)) no-repeat;
+    -webkit-mask-composite: source-in, source-over, source-over;
+    mask-composite: intersect, add, add;
   }
   .zr-home-head { flex-direction: row; justify-content: space-between; min-height: 0; }
   .zr-home-title { font-size: 40px; }

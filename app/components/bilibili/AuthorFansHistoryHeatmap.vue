@@ -251,7 +251,13 @@ const gridStyle = computed(() => ({
       </span>
     </div>
 
-    <div v-if="props.loading" class="zr-skel min-h-[120px] rounded-lg" aria-hidden="true" />
+    <!-- 骨架用同一个网格摆一列 7 格撑出高度，和有数据时一样高（格子大小跟着宽度变，写不成固定值） -->
+    <div v-if="props.loading" class="relative" aria-hidden="true">
+      <div class="heatmap-grid invisible" :style="gridStyle">
+        <span v-for="index in 7" :key="index" class="heatmap-cell" />
+      </div>
+      <div class="zr-skel absolute inset-0 rounded-lg" />
+    </div>
     <div
       v-else-if="!calendarData.hasData"
       class="flex min-h-[120px] items-center justify-center rounded-lg bg-[var(--auxline-bg-emphasis)]"

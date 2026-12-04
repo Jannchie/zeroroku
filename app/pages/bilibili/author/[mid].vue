@@ -847,6 +847,10 @@ onMounted(() => {
           >
             {{ author.sign || '暂无简介' }}
           </p>
+          <!-- 加载中先占一行简介的位置，数据回来时下面的内容不往下跳 -->
+          <p v-else-if="pending" class="mt-1 text-[13px] leading-relaxed" aria-hidden="true">
+            <span class="zr-skel inline-block h-3 w-48 max-w-full rounded align-middle" />
+          </p>
         </div>
       </div>
       <div class="zr-author-actions">
@@ -877,33 +881,25 @@ onMounted(() => {
       </div>
     </header>
 
-    <template v-if="pending">
-      <div class="zr-stats" aria-hidden="true">
-        <div v-for="index in 3" :key="index" class="zr-stat">
-          <span class="zr-skel h-3 w-12 rounded" />
-          <span class="zr-skel mt-1 h-7 w-full max-w-32 rounded" />
-          <span class="zr-skel mt-1 h-3 w-full max-w-24 rounded" />
-        </div>
-      </div>
-      <div class="zr-panel" aria-hidden="true">
-        <div class="zr-panel-head">
-          <span class="zr-skel h-4 w-24 rounded" />
-        </div>
-        <div class="zr-panel-body">
-          <span class="zr-skel block h-[240px] w-full rounded-lg" />
-        </div>
-      </div>
-    </template>
-    <div v-else-if="error" class="zr-panel">
+    <div v-if="!pending && error" class="zr-panel">
       <AuxlineEmpty tone="error" title="详情加载失败">
         <AuxlineBtn size="sm" variant="outline" @click="refresh()">
           重试
         </AuxlineBtn>
       </AuxlineEmpty>
     </div>
-    <template v-else-if="author">
+    <!-- 加载中也走同一套结构（数字卡、图表、明细表各自出骨架），数据回来时各块的位置和高度不变 -->
+    <template v-else-if="pending || author">
       <!-- 三个数字：粉丝 / 7 日 / 1 日 -->
-      <div class="zr-stats">
+      <div v-if="pending" class="zr-stats" aria-hidden="true">
+        <!-- 骨架条放在正式的文字类里，行高跟着字号走，和有数据时一样高 -->
+        <div v-for="index in 3" :key="index" class="zr-stat">
+          <span class="zr-stat-label"><span class="zr-skel inline-block h-3 w-12 rounded align-middle" /></span>
+          <span class="zr-stat-value"><span class="zr-skel inline-block h-[.75em] w-full max-w-32 rounded align-middle" /></span>
+          <span class="zr-stat-meta"><span class="zr-skel mt-1 block h-3 w-full max-w-28 rounded" /></span>
+        </div>
+      </div>
+      <div v-else class="zr-stats">
         <div v-for="item in infoRows" :key="item.label" class="zr-stat">
           <span class="zr-stat-label">{{ item.label }}</span>
           <span class="zr-stat-value" :class="item.tone">{{ item.value }}</span>
@@ -940,14 +936,14 @@ onMounted(() => {
           <div class="zr-panel-body">
             <BilibiliAuthorFansHistoryChart
               :items="historyItems"
-              :loading="historyPending"
+              :loading="pending || historyPending"
               :height="240"
             />
           </div>
           <div class="border-t border-[var(--auxline-line)]">
             <BilibiliAuthorFansHistoryHeatmap
               :items="historyItems"
-              :loading="historyPending"
+              :loading="pending || historyPending"
             />
           </div>
         </template>
@@ -968,7 +964,7 @@ onMounted(() => {
                 {{ item.label }}
               </span>
             </div>
-            <template v-if="historyPending">
+            <template v-if="pending || historyPending">
               <div v-for="index in historySkeletonRows" :key="index" class="zr-table-row zr-cols-history" aria-hidden="true">
                 <span
                   v-for="cellIndex in 4"
@@ -993,7 +989,7 @@ onMounted(() => {
             </template>
           </div>
         </div>
-        <div v-if="totalHistory > 0" class="zr-pager">
+        <div v-if="pending || historyPending || totalHistory > 0" class="zr-pager">
           <AuxlineBtn size="sm" :disabled="currentPage <= 1" @click="goPrevPage">
             <span class="zr-icon i-heroicons-chevron-left" aria-hidden="true" />
             上一页
@@ -1051,6 +1047,8 @@ onMounted(() => {
           </dl>
         </div>
         <template v-if="aggregationPending">
+          <!-- 表头、翻页的位置也先占上，和有数据时一样高 -->
+          <div class="zr-table-head" aria-hidden="true" />
           <div
             v-for="index in aggregationSkeletonRows"
             :key="index"
@@ -1063,6 +1061,10 @@ onMounted(() => {
               :key="cellIndex"
               class="zr-skel h-3.5 w-full rounded"
             />
+          </div>
+          <div class="zr-pager" aria-hidden="true">
+            <span class="zr-skel h-8 w-20 rounded" />
+            <span class="zr-skel h-8 w-20 rounded" />
           </div>
         </template>
         <AuxlineEmpty v-else-if="aggregationError" compact tone="error" title="直播礼物聚合加载失败">

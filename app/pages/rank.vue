@@ -23,7 +23,8 @@ const { data, pending, error, refresh } = useFetch<UserExpRankResponse>('/api/ra
 })
 
 const formatter = new Intl.NumberFormat('zh-CN')
-const skeletonRows = Array.from({ length: 12 }, (_, index) => index)
+// 接口固定回前 100 名，骨架按同样的行数出：数据回来时页面高度不变，页脚不会先露出来再被顶下去
+const skeletonRows = Array.from({ length: 100 }, (_, index) => index)
 
 function formatExp(value: number | null | undefined): string {
   if (value === null || value === undefined) {

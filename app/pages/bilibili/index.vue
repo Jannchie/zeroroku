@@ -68,28 +68,43 @@ const canObserve = computed(() => observeTarget.value.length > 0 && !observePend
 
 const formatter = new Intl.NumberFormat('zh-CN')
 const skeletonRows = Array.from({ length: 6 }, (_, index) => index)
-const visitTopSkeletonWidths = [
-  'w-10',
-  'w-16',
-  'w-12',
-  'w-20',
-  'w-14',
-  'w-24',
-  'w-12',
-  'w-18',
-  'w-16',
-  'w-22',
-  'w-14',
-  'w-20',
-  'w-12',
-  'w-24',
-  'w-16',
-  'w-18',
-]
-const visitTopSkeletons = visitTopSkeletonWidths.map((widthClass, index) => ({
-  id: index,
-  widthClass,
-}))
+// 「焦点 UP 主」骨架里每块名字牌的宽度：用上次真实名单量到的（记在 localStorage）。
+// 名字长短不一，换行数全看宽度；照着上次的来，骨架和名单在任何屏宽下行数都一样，数据回来时面板高度不变。
+// 没记过就用一组长短不一的默认值。骨架只在浏览器端换页时出现（整页加载时数据随页面一起到），读 localStorage 不影响水合
+const visitTopChipKey = 'zr-visit-top-chips'
+const defaultChipWidths = [88, 112, 96, 128, 104, 128, 96, 120, 112, 120, 96, 128, 96, 128, 112, 120]
+
+function readChipWidths(): number[] {
+  try {
+    const parsed: unknown = JSON.parse(globalThis.localStorage?.getItem(visitTopChipKey) ?? 'null')
+    if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(item => typeof item === 'number' && item > 0 && item < 400)) {
+      return parsed.slice(0, 32) as number[]
+    }
+  }
+  catch {
+    // 读不到或格式不对就用默认值
+  }
+  return defaultChipWidths
+}
+
+const visitTopSkeletonWidths = import.meta.client ? readChipWidths() : defaultChipWidths
+const visitTopListRef = ref<HTMLElement | null>(null)
+
+function rememberChipWidths(): void {
+  const chips = visitTopListRef.value?.querySelectorAll<HTMLElement>('.zr-chip')
+  if (!chips || chips.length === 0) {
+    return
+  }
+  try {
+    const widths = Array.from(chips, chip => Math.round(chip.getBoundingClientRect().width * 100) / 100)
+    globalThis.localStorage?.setItem(visitTopChipKey, JSON.stringify(widths))
+  }
+  catch {
+    // 写不进去就下次还用默认值
+  }
+}
+
+watch(visitTopItems, rememberChipWidths, { flush: 'post' })
 const NuxtLinkComponent = resolveComponent('NuxtLink')
 
 function formatCount(value: number | string | undefined | null): string {
@@ -232,6 +247,7 @@ onMounted(() => {
     return
   }
   recentAuthors.value = parseRecentAuthors(globalThis.localStorage.getItem(recentStorageKey))
+  rememberChipWidths()
 })
 </script>
 
@@ -337,12 +353,13 @@ onMounted(() => {
         </div>
         <div v-if="visitTopPending" class="zr-panel-body flex flex-wrap gap-2" aria-hidden="true">
           <span
-            v-for="item in visitTopSkeletons"
-            :key="`visit-top-${item.id}`"
-            class="zr-chip pointer-events-none"
+            v-for="(width, index) in visitTopSkeletonWidths"
+            :key="`visit-top-${index}`"
+            class="zr-chip pointer-events-none max-w-full"
+            :style="{ width: `${width}px` }"
           >
-            <span class="zr-skel h-6 w-6 rounded-full" />
-            <span class="zr-skel h-3 rounded" :class="item.widthClass" />
+            <span class="zr-skel h-6 w-6 shrink-0 rounded-full" />
+            <span class="zr-skel h-3 min-w-0 flex-1 rounded" />
           </span>
         </div>
         <AuxlineEmpty
@@ -361,7 +378,7 @@ onMounted(() => {
           icon="i-heroicons-fire"
           title="暂无焦点 UP 主"
         />
-        <div v-else class="zr-panel-body flex flex-wrap gap-2">
+        <div v-else ref="visitTopListRef" class="zr-panel-body flex flex-wrap gap-2">
           <NuxtLink
             v-for="item in visitTopItems"
             :key="item.mid"

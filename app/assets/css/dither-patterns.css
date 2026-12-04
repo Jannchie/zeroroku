@@ -1,0 +1,34 @@
+/* 由 scripts/gen-dither-patterns.ts 生成，不要手改 */
+:root {
+  /* 一格折合多少 CSS 像素：mask-size 都要乘上它 */
+  --dz-u: 1;
+  /* 全满：和溶解图案叠成「上面实、底下散」的遮罩 */
+  --dz-solid: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAAAKSURBVHjaY2gAAACCAIHaRQg7AAAAAElFTkSuQmCC");
+  /* 上密下疏 · 16×32px，横向平铺 */
+  --dz-fade-32: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAgAQMAAAAhR2qPAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAAA3SURBVHjaY/j/nwGCystB5N27IDI0FEru3g0i370DkatWoZCCgiDSxQVEMjBASSUlENnRwQADAMnFH+F8ae3jAAAAAElFTkSuQmCC");
+  /* 上密下疏 · 16×48px，横向平铺 */
+  --dz-fade-48: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAwAQMAAAAikWgUAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAABHSURBVHjaY/j/nwGCystB5N27IDI8HMEODYWSu3eDyH//EOx370DkqlUopKAgiHRxAZGMjAg2AwOUVFICkStWINgdHQwwAABQlS/RCG0EcwAAAABJRU5ErkJggg==");
+  /* 上密下疏 · 16×64px，横向平铺 */
+  --dz-fade-64: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAABAAQMAAAAps2XVAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAABpSURBVHjaVcaxDYAgAERRCgpL2YAwCwxgQckYhhWMY1hSOADMQtgASwsLzZ02Xi4vX9y3eH9G2BqM7Fqhn2EIbP95XewDlgJ7hznDnZ3Sz0lB56BiWwvFCKVki89tY6/QGLgsUGs4sLkHyYo/wZYNHhoAAAAASUVORK5CYII=");
+  /* 上密下疏 · 16×80px，横向平铺 */
+  --dz-fade-80: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAABQAQMAAAAqZWdOAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAAB1SURBVHjaVcaxCYAwFIThh5WtG4hlprDQAQQzimSF4CgRMoApnCJlcANbK1HviTw9jo+fzpOe7zvHCo2B6YDD0wlqDWOU1pqWRToEuG1w+vTsoPfQuZ9dB1vuooB9I91wE8G6lr5VSrqq4Gi5M2i5qQR5Tu8u2jRPscHWvwUAAAAASUVORK5CYII=");
+  /* 上密下疏 · 16×96px，横向平铺 */
+  --dz-fade-96: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAABgAQMAAAAuH2DjAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAABySURBVHjaTcaxCYAwAETRUyzSuoKzuIBgsHKOrOAcVqLgAs7iCmlTBI2cQs7j+DykhO8hINs59rrk82Tt8LNlx1G2FjHKx/H6lr1nt01eV3bf5dyuk+ua7Xu5bVkUP4OtKhnAPMtN83qRp4ktS/mbMZkPy75focAO+y0AAAAASUVORK5CYII=");
+  /* 上密下疏 · 16×128px，横向平铺 */
+  --dz-fade-128: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAACAAQMAAAA4W3thAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAABcSURBVHjaY/j/nwGKvjPA2eXl6Oy7dzHYpQh2aCg6Gw+5ezc6+917JPY7dPaqVejsVeuQ2HAyEMEWFERnu7hgsAUQbAYGdDYeUkkJnd3RhcTuQGdDADKbgQPOAgChiH+BhE5heQAAAABJRU5ErkJggg==");
+  /* 上密下疏 · 16×160px，横向平铺 */
+  --dz-fade-160: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAACgAQMAAAA/935XAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAACPSURBVHjafcaxCYNAGIbh0yqlbiCWmSKFDhBQnERcQZxETsgAWmSKlOIGWlqp4Tfh3uMKPz5eHnUc6v9VGVeV62nC24bHUVoUuCxxnp/+4IsOb8uDdFnwvuN5lnYd7nustWv9smz6xGHoOk1xluEkkXoeDgKs1OkHvmh8txxLmwa3La5rqe/jKMK/2VY3oy+x/J9hiTwgSQAAAABJRU5ErkJggg==");
+  /* 上密下疏 · 16×192px，横向平铺 */
+  --dz-fade-192: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAADAAQMAAAA3A3ENAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAACcSURBVHjahcixDYJQFIXhq3EAKewNJVNQ4Aa+WDmGodSSMIaVwQ2kYApKYm8BAxjFcCjOCS/Bm5uTL7/1vfl/TukUfor7D900U5/E7iDdwUd0uK7pma0qunwP240u0b9019Kt5+JOPwrp8Ev8dzcBHcA7sdvTSTL1WmwL6Qav0OE4pmc2iujwOmw+OkS/0XlGZ55tSW9NOu4ilvsBtWu/QdkocAwAAAAASUVORK5CYII=");
+  /* 左疏右密 · 768×16px，前 128px 溶解、后面全满，纵向平铺 */
+  --dz-side: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwAAAAAQAQMAAACbcYrLAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAAB0SURBVHjaY+joWAUG7979pwlgAAEXl1AwuHuXFhYoKSmBvbB7N+18wCAoCPFCeXk51S3g6OgCe2Ddu/e08wGLiyvYA7F379PAAiYlLbAXVu/eT7s4YBQUBXshvLye+hZA88EqWuYDBmg+CB3NB6P5YFDmAwAYpXeMq5XF2AAAAABJRU5ErkJggg==");
+  /* 左疏右密 · 256×16px，纵向平铺 */
+  --dz-tail-256: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAAQAQMAAADDHTMKAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAADOSURBVHjabdCxDcIwEAXQS5SCkivSI5dMQXEZAIkoFWMgl7RWJkGOlAG4gkms9BSXARCEkIBsBf/6/PX9AIwxF+tzF5HX4AO/7IjoUAZxzj3ng41SSgUdV2Z+/DcArBFxH1SctNZ6AFgZU9f+fduK9H1kQ5YRFUVQcHSu66aDNB03bH1H0zDfbpENSYKY576iqsYNZ/g4mOAPVkQk5gBERAsH9z1YOFhm5pgDICKGHd7BBA62FZGYA2REtHBwswMsHGzDzDEHSBAxcCgnhzdWo/ldNqYu5AAAAABJRU5ErkJggg==");
+  /* 左疏右密 · 480×16px，纵向平铺 */
+  --dz-tail-480: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAQAQMAAAD0/z57AAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAADtSURBVHjajdIxDoJAEAXQgVBQakFPKDmFhRzABEPFMYgllIRjUJEl4QBYcApLQ08hJQUBDLOrEp1Ffj/5+XkDEMWYLGNEmuaBGceJCHzncMS4ZzK3O2ZYHJumhUlTqr0sr5i+/9sMALs9z4luv/B087Gu6/PmJEmo2qIo5s1tu2mzpvHRjkO1+j4fXdfvY1VVcbNt20R5nue4uaq2bAZF4aMNg2r3PD46DAEiAc3YCjTJLHd2V52HxbFwtuj2l/O0yVlAn0joIBDO3cc5ljnz5yahQQLt0M4Cul44g3C2SGcmnH+h15wNmbPHmcMnLJ/Y2lyJhN0AAAAASUVORK5CYII=");
+}
+@media (min-resolution: 1.2dppx) and (max-resolution: 1.3dppx) { :root { --dz-u: 0.8; } }
+@media (min-resolution: 1.45dppx) and (max-resolution: 1.55dppx) { :root { --dz-u: 1.33333; } }
+@media (min-resolution: 1.7dppx) and (max-resolution: 1.8dppx) { :root { --dz-u: 1.14286; } }
+@media (min-resolution: 2.2dppx) and (max-resolution: 2.3dppx) { :root { --dz-u: 0.88889; } }
+@media (min-resolution: 2.45dppx) and (max-resolution: 2.55dppx) { :root { --dz-u: 1.2; } }

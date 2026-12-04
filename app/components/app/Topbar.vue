@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { resolveCrumbs } from '~/utils/navigation'
@@ -8,6 +8,9 @@ import { resolveCrumbs } from '~/utils/navigation'
 const session = authClient.useSession()
 const isHydrated = ref(false)
 const isLoggedIn = computed(() => isHydrated.value && Boolean(session.value?.data?.user))
+// 会话接口已经回过结果（不管登没登录）
+const sessionSettled = computed(() => isHydrated.value && !session.value?.isPending)
+const topbarRef = ref<HTMLElement | null>(null)
 const displayName = computed(() => session.value?.data?.user?.name ?? session.value?.data?.user?.email ?? '用户')
 const userEmail = computed(() => session.value?.data?.user?.email ?? '')
 const avatarUrl = computed(() => session.value?.data?.user?.image || null)
@@ -49,6 +52,18 @@ const accountMenuItems = [
   { label: '设置', to: '/settings', icon: 'i-heroicons-cog-6-tooth' },
 ]
 
+// 记下这次的登录态和账号按钮的宽度，下次打开时首屏先按它留位（见 composables/useAuthHint.ts）
+watch([sessionSettled, isLoggedIn, displayName], async ([settled, loggedIn]) => {
+  if (!settled) {
+    return
+  }
+  await nextTick()
+  // 窄屏的账号按钮只有头像、宽度固定，不用记
+  const isWide = globalThis.matchMedia?.('(min-width: 768px)').matches ?? false
+  const account = topbarRef.value?.querySelector<HTMLElement>('.zr-topbar-account')
+  rememberAuth(loggedIn, isWide ? account?.offsetWidth : undefined)
+})
+
 onMounted(() => {
   isHydrated.value = true
   if (/mac|iphone|ipad/i.test(navigator.platform ?? '') || /mac os/i.test(navigator.userAgent ?? '')) {
@@ -58,7 +73,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="zr-topbar">
+  <header ref="topbarRef" class="zr-topbar">
     <!-- 窄屏：品牌标 + 当前页名；桌面：面包屑 -->
     <NuxtLink to="/" class="zr-topbar-logo" aria-label="ZeroRoku 首页">
       <img src="/light-icon.svg" alt="" class="zr-logo-light h-5 w-5" width="20" height="20">
@@ -173,7 +188,7 @@ onMounted(() => {
           </button>
         </AuxlineMenu>
       </template>
-      <template v-else>
+      <div v-else class="zr-topbar-guest">
         <AuxlineBtn to="/login" size="sm" variant="outline">
           登录
         </AuxlineBtn>
@@ -181,7 +196,7 @@ onMounted(() => {
         <AuxlineBtn to="/register" size="sm" variant="contrast" class="max-sm:!hidden">
           注册
         </AuxlineBtn>
-      </template>
+      </div>
     </div>
   </header>
 </template>
@@ -202,6 +217,9 @@ onMounted(() => {
 
 .zr-topbar-actions { display: flex; flex: none; align-items: center; gap: 4px; }
 .zr-topbar-divider { width: 1px; height: 20px; margin: 0 6px; background: var(--auxline-line); }
+.zr-topbar-guest { display: flex; flex: none; align-items: center; gap: 4px; }
+/* 上次是登录状态（首屏脚本写的 <html data-authed>）：会话结果回来前不亮出「登录 / 注册」，按账号按钮的宽度留位，结果回来时左边几个按钮不挪 */
+:root[data-authed] .zr-topbar-guest { visibility: hidden; width: var(--zr-account-w, 120px); overflow: hidden; }
 
 button.zr-topbar-search {
   display: inline-flex; align-items: center; gap: 8px; width: 260px; height: 34px; margin-right: 4px; padding: 0 8px 0 10px;
@@ -240,6 +258,7 @@ button.zr-topbar-search:hover { border-color: var(--auxline-line-strong); color:
   .zr-topbar-search-text, .zr-topbar-search-kbd { display: none; }
   .zr-topbar-account-name, .zr-topbar-account-caret { display: none; }
   .zr-topbar-account { padding: 0 4px; }
+  :root[data-authed] .zr-topbar-guest { width: 36px; }
   .zr-topbar-divider { margin: 0 2px; }
 }
 </style>

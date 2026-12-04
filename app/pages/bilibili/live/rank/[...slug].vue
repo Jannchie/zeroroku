@@ -80,7 +80,8 @@ const { data, pending, error, refresh } = useFetch<LiveRankResponse>(
 
 const items = computed(() => data.value?.items ?? [])
 const formatter = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })
-const skeletonRows = Array.from({ length: 20 }, (_, index) => index)
+// 接口最多回 50 条；骨架按 30 行出，够铺满一屏，页脚不会先露出来再被顶下去
+const skeletonRows = Array.from({ length: 30 }, (_, index) => index)
 
 function formatAmount(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
@@ -147,14 +148,18 @@ function roomLink(roomId: string): string {
         </div>
       </div>
       <template v-if="pending">
+        <!-- 骨架条放在正式的文字类里，行高跟真实行一样 -->
         <div v-for="index in skeletonRows" :key="index" class="zr-row" aria-hidden="true">
           <span class="zr-skel ml-2 h-3 w-5 rounded" />
           <span class="zr-skel h-8 w-8 shrink-0 rounded-full" />
-          <span class="flex flex-1 flex-col gap-1.5">
-            <span class="zr-skel h-3.5 w-32 rounded" />
-            <span class="zr-skel h-3 w-24 rounded" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="zr-row-name"><span class="zr-skel inline-block h-3.5 w-32 max-w-full rounded align-middle" /></span>
+            <span class="zr-row-meta"><span class="zr-skel inline-block h-3 w-24 rounded align-middle" /></span>
           </span>
-          <span class="zr-skel h-3.5 w-20 rounded" />
+          <span class="flex shrink-0 flex-col items-end">
+            <span class="zr-row-value"><span class="zr-skel inline-block h-3.5 w-20 rounded align-middle" /></span>
+            <span class="zr-row-meta"><span class="zr-skel inline-block h-3 w-16 rounded align-middle" /></span>
+          </span>
         </div>
       </template>
       <AuxlineEmpty

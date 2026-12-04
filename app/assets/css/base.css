@@ -270,8 +270,18 @@ textarea.zr-input { height: auto; padding: 8px 12px; line-height: 1.55; }
 .zr-row-meta { font-size: 12px; line-height: 1.35; color: var(--auxline-fg-muted); }
 .zr-row-value { font-size: 14px; font-weight: 600; }
 
-/* 行内数值条：按第一名归一，淡淡一层强调色 */
-.zr-bar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, transparent, var(--zr-accent-soft)); pointer-events: none; }
+/*
+ * 行内数值条：按第一名归一，淡淡一层强调色，从末端朝左用有序抖动溶解开，不用渐变。
+ * 图案见 dither-patterns.css（1px 一格的位图），贴着条的右端纵向平铺；尺寸乘 --dz-u、再加 pixelated，让每格对齐设备像素
+ */
+.zr-bar {
+  position: absolute; inset: 0 auto 0 0; background: var(--zr-accent-soft); pointer-events: none; image-rendering: pixelated;
+  --zr-mask: var(--dz-tail-256) 100% 0 / calc(256px * var(--dz-u)) calc(16px * var(--dz-u)) repeat-y;
+  -webkit-mask: var(--zr-mask); mask: var(--zr-mask);
+}
+@container content (min-width: 700px) {
+  .zr-bar { --zr-mask: var(--dz-tail-480) 100% 0 / calc(480px * var(--dz-u)) calc(16px * var(--dz-u)) repeat-y; }
+}
 
 .zr-table-head, .zr-table-row { display: grid; gap: 16px; align-items: center; }
 .zr-table-row { min-height: 40px; padding: 0 var(--zr-pad); border-bottom: 1px solid var(--auxline-line); font-size: 13px; transition: background-color var(--zr-dur-fast); }
