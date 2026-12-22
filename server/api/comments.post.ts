@@ -132,6 +132,16 @@ export default defineEventHandler(async (event): Promise<{ ok: boolean, id: stri
   const commentsTable = getTableIdentifier(comments)
   const now = new Date()
 
+  // 扣积分之前先确认被回复的评论在同一页
+  if (parentId) {
+    const parent = await db.execute(sql`
+      select 1 from ${commentsTable} where id = ${parentId} and path = ${path}
+    `)
+    if (parent.rows.length === 0) {
+      throw createError({ statusCode: 404, statusMessage: 'Parent comment not found.' })
+    }
+  }
+
   const result = await db.transaction(async (tx) => {
     const creditChange = await applyCreditChange(tx, {
       userId,

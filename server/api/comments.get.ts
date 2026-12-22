@@ -6,12 +6,19 @@ import { db } from '~~/server/index'
 import { parseNumberOrZero } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
+interface CommentReplyTo {
+  uid: string | null
+  name: string | null
+  content: string | null
+}
+
 interface CommentItem {
   id: string
   uid: string | null
   name: string | null
   avatar: string | null
   content: string | null
+  replyTo: CommentReplyTo | null
   createdAt: string | null
   likes: number
   dislikes: number
@@ -30,6 +37,10 @@ interface CommentRow extends Record<string, unknown> {
   name: string | null
   avatar: string | null
   content: string | null
+  reply_id: string | null
+  reply_uid: string | null
+  reply_name: string | null
+  reply_content: string | null
   created_at: string | Date | null
   likes: string | number | null
   dislikes: string | number | null
@@ -144,9 +155,15 @@ export default defineEventHandler(async (event): Promise<CommentsResponse> => {
       c."like"::bigint as likes,
       c."dislike"::bigint as dislikes,
       u.name as name,
-      u.image as avatar
+      u.image as avatar,
+      p.id::text as reply_id,
+      p.uid::text as reply_uid,
+      pu.name as reply_name,
+      p.content as reply_content
     from ${commentsTable} as c
     left join ${usersTable} as u on u.id = c.uid
+    left join ${commentsTable} as p on p.id = c.parent_id
+    left join ${usersTable} as pu on pu.id = p.uid
     where c.path = ${path}
     order by c.created_at desc nulls last, c.id desc
     limit ${queryLimit}
@@ -166,6 +183,9 @@ export default defineEventHandler(async (event): Promise<CommentsResponse> => {
       name: row.name,
       avatar: row.avatar,
       content: row.content,
+      replyTo: row.reply_id
+        ? { uid: row.reply_uid, name: row.reply_name, content: row.reply_content }
+        : null,
       createdAt: formatTimestamp(row.created_at),
       likes: parseNumberOrZero(row.likes),
       dislikes: parseNumberOrZero(row.dislikes),

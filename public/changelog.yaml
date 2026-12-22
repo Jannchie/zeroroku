@@ -1,4 +1,10 @@
 changelog:
+  - version: 0.8.1
+    date: 2026-12-22
+    summary: 评论支持回复
+    entries:
+      - type: 新增
+        text: 评论可以回复了：点评论下方的「回复」即可，回复会附上原评论的内容。
   - version: 0.8.0
     date: 2026-11-29
     summary: 界面改版为应用式布局

@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { buildLoginPath } from '~~/lib/auth-links'
 import { authClient } from '~~/lib/client'
 import { formatDateTime } from '~~/lib/formatDateTime'
+
+interface CommentReplyTo {
+  uid: string | null
+  name: string | null
+  content: string | null
+}
 
 interface CommentItem {
   id: string
@@ -11,6 +17,7 @@ interface CommentItem {
   name: string | null
   avatar: string | null
   content: string | null
+  replyTo: CommentReplyTo | null
   createdAt: string | null
   likes: number
   dislikes: number
@@ -53,6 +60,8 @@ const { data, pending, error, refresh } = useFetch<CommentsResponse>(
 const items = computed(() => data.value?.items ?? [])
 const total = computed(() => data.value?.total ?? 0)
 const commentDraft = ref('')
+const replyTarget = ref<CommentItem | null>(null)
+const draftInput = useTemplateRef<HTMLTextAreaElement>('draftInput')
 const toast = useToast()
 const isSubmitting = ref(false)
 const canSubmit = computed(() => {
@@ -74,7 +83,7 @@ function formatCount(value: number | null | undefined): string {
   return countFormatter.format(value)
 }
 
-function displayName(item: CommentItem): string {
+function displayName(item: Pick<CommentItem, 'uid' | 'name'>): string {
   if (item.name && item.name.trim().length > 0) {
     return item.name
   }
@@ -82,6 +91,12 @@ function displayName(item: CommentItem): string {
     return `UID ${item.uid}`
   }
   return 'Anonymous'
+}
+
+async function startReply(item: CommentItem): Promise<void> {
+  replyTarget.value = item
+  await nextTick()
+  draftInput.value?.focus()
 }
 
 async function submitComment(): Promise<void> {
@@ -97,9 +112,11 @@ async function submitComment(): Promise<void> {
       body: {
         path: path.value,
         content: commentDraft.value.trim(),
+        parentId: replyTarget.value?.id,
       },
     })
     commentDraft.value = ''
+    replyTarget.value = null
     await refresh()
   }
   catch (error) {
@@ -112,6 +129,7 @@ async function submitComment(): Promise<void> {
 
 watch(path, () => {
   commentDraft.value = ''
+  replyTarget.value = null
 })
 
 onMounted(() => {
@@ -145,7 +163,19 @@ onMounted(() => {
       class="flex flex-col gap-2 border-b border-[var(--auxline-line)] px-4 pb-3"
       @submit.prevent="submitComment"
     >
+      <div v-if="replyTarget" class="flex items-center justify-between gap-2 text-xs text-[var(--auxline-fg-muted)]">
+        <span class="min-w-0 truncate">回复 {{ displayName(replyTarget) }}</span>
+        <button
+          type="button"
+          class="shrink-0 cursor-pointer hover:text-[var(--auxline-fg)]"
+          :disabled="isSubmitting"
+          @click="replyTarget = null"
+        >
+          取消
+        </button>
+      </div>
       <textarea
+        ref="draftInput"
         v-model="commentDraft"
         aria-label="评论内容"
         :maxlength="MAX_CONTENT_LENGTH"
@@ -215,12 +245,25 @@ onMounted(() => {
               <span class="truncate font-medium text-[var(--auxline-fg-2)]">{{ displayName(item) }}</span>
               <span class="shrink-0 text-[var(--auxline-fg-muted)]">{{ formatDate(item.createdAt) }}</span>
             </div>
+            <p v-if="item.replyTo" class="truncate text-xs text-[var(--auxline-fg-muted)]" :title="item.replyTo.content ?? undefined">
+              回复 {{ displayName(item.replyTo) }}：{{ item.replyTo.content }}
+            </p>
             <p v-if="item.content" class="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--auxline-fg)]">
               {{ item.content }}
             </p>
             <p v-else class="text-xs text-[var(--auxline-fg-muted)]">
               --
             </p>
+            <button
+              v-if="isLoggedIn"
+              type="button"
+              class="cursor-pointer self-start text-xs text-[var(--auxline-fg-muted)] hover:text-[var(--auxline-fg)]"
+              :aria-label="`回复 ${displayName(item)}`"
+              :disabled="isSubmitting"
+              @click="startReply(item)"
+            >
+              回复
+            </button>
           </div>
         </article>
       </template>
