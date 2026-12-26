@@ -217,6 +217,7 @@ export const authorVisitRecords = pgTable('author_visit_records', {
   ip: text(),
 }, table => [
   index('idx_author_visit_records_created_at').using('btree', table.createdAt.asc().nullsLast().op('timestamptz_ops')),
+  index('idx_author_visit_records_created_at_mid').using('btree', table.createdAt.asc().nullsLast().op('timestamptz_ops'), table.mid.asc().nullsLast().op('int8_ops')),
   index('idx_author_visit_records_ip').using('btree', table.ip.asc().nullsLast().op('text_ops')),
   index('idx_author_visit_records_mid').using('btree', table.mid.asc().nullsLast().op('int8_ops')),
   index('idx_author_visit_records_uid').using('btree', table.uid.asc().nullsLast().op('int8_ops')),

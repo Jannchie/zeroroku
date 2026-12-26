@@ -64,6 +64,13 @@
       "when": 1794000000000,
       "tag": "0008_author-search-mv",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798200000000,
+      "tag": "0009_visit-records-created-at-mid-index",
+      "breakpoints": true
     }
   ]
 }
