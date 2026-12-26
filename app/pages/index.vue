@@ -31,16 +31,6 @@ useSeoMeta({
   title: '首页',
 })
 
-const searchQuery = ref('')
-// 首页只负责把关键词带到搜索页，结果在 /bilibili 展示
-function submitSearch() {
-  const q = searchQuery.value.trim()
-  if (!q) {
-    return
-  }
-  navigateTo({ path: '/bilibili', query: { q } })
-}
-
 let app: import('pixi.js').Application | null = null
 let live2dModel: import('@jannchie/pixi-live2d-display/cubism4').Live2DModel | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -622,7 +612,7 @@ onBeforeUnmount(() => {
     </template>
     <!--
       看板娘直接站在页面右缘（内容滚动时留在视口里），日志流铺在她身后；
-      搜索、大家都在看、榜单预览顺着左边排下来。内容区窄时她退到右上角，只露上半身
+      大家都在看、榜单预览顺着左边排下来。内容区窄时她退到右上角，只露上半身
     -->
     <div class="home">
       <div class="home-stage" role="img" aria-label="看板娘">
@@ -642,9 +632,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="home-main">
-        <form class="home-search" role="search" @submit.prevent="submitSearch">
-          <BilibiliAuthorSearch v-model="searchQuery" />
-        </form>
         <BilibiliVisitTop :limit="12" />
         <div class="home-previews section">
           <BilibiliRankPreview title="7 日涨粉" to="/bilibili/rank/rate7/desc" api-url="/api/bilibili/fans-trend?period=7&direction=up" value-key="delta" />
@@ -684,7 +671,6 @@ onBeforeUnmount(() => {
 .home-stage__figure > canvas { image-rendering: auto; }
 
 .home-main { position: relative; z-index: 1; padding-top: 10rem; container: homemain / inline-size; }
-.home-search { margin-bottom: 1.5rem; }
 .home-previews { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 @container homemain (min-width: 34rem) {
   .home-previews { grid-template-columns: repeat(2, minmax(0, 1fr)); }

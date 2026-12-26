@@ -1,25 +1,25 @@
 <script setup lang="ts">
 import type { MenuItem } from '@roku-ui/vue'
-import { hotkeyLabel, RButton, RSidebar, useMenu, useScheme, vTooltip } from '@roku-ui/vue'
+import { RButton, RSidebar, useMenu, useScheme, vTooltip } from '@roku-ui/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { isNavItemActive, navFooterItems, navGroups } from '~/utils/navigation'
 
-// 侧栏：品牌与在线人数、搜索、导航、最近访问，底部是账号。桌面可以收成一列图标，手机上是抽屉
+// 侧栏：品牌与在线人数、导航、最近访问，底部是账号。桌面可以收成一列图标，手机上是抽屉
 const RECENT_LIMIT = 6
 
 const route = useRoute()
 const menu = useMenu()
 const session = authClient.useSession()
 const { mode, cycle } = useScheme()
-const { navCollapsed, paletteOpen, setNavCollapsed } = useAppShell()
+const { navCollapsed, setNavCollapsed } = useAppShell()
 const { recentAuthors } = useRecentAuthors()
 const { count: onlineCount } = useOnlineCount()
 
 const recentItems = computed(() => recentAuthors.value.slice(0, RECENT_LIMIT))
 
-// 登录态、亮暗、快捷键的写法都要到浏览器里才知道，挂载后再画
+// 登录态、亮暗都要到浏览器里才知道，挂载后再画
 const isMounted = ref(false)
 onMounted(() => {
   isMounted.value = true
@@ -61,19 +61,7 @@ function openAccountMenu(event: MouseEvent): void {
       </span>
     </template>
 
-    <template #default="{ close }">
-      <button
-        type="button"
-        class="search-trigger app-nav__search"
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Control+K Meta+K"
-        @click="close(); paletteOpen = true"
-      >
-        <span class="i-jannchie-search" aria-hidden="true" />
-        <span class="search-trigger__text app-nav__text">搜索</span>
-        <kbd class="kbd app-nav__text" aria-hidden="true">{{ isMounted ? hotkeyLabel('mod+k') : 'Ctrl+K' }}</kbd>
-      </button>
-
+    <template #default>
       <nav v-for="group in navGroups" :key="group.label" class="flex flex-col gap-px" :aria-label="group.label">
         <p class="group-label app-nav__label">
           {{ group.label }}
@@ -156,8 +144,6 @@ function openAccountMenu(event: MouseEvent): void {
 
 <style>
 .app-nav__brand { display: flex; align-items: center; gap: 0.625rem; font-weight: 500; color: var(--text); text-decoration: none; }
-.app-nav__search { width: 100%; flex-shrink: 0; }
-.app-nav__search > .search-trigger__text { flex: 1; }
 .app-nav__label { padding: 0.75rem 0.75rem 0.25rem; }
 .app-nav__item { justify-content: flex-start; gap: 0.625rem; }
 .app-nav__item > .app-nav__text { min-width: 0; overflow: hidden; line-height: 1.5; text-overflow: ellipsis; }
@@ -169,7 +155,6 @@ function openAccountMenu(event: MouseEvent): void {
   :root[data-nav='collapsed'] .shell { --sidebar-w: var(--sidebar-rail-w); }
   :root[data-nav='collapsed'] .app-nav .app-nav__text { display: none; }
   :root[data-nav='collapsed'] .app-nav > .shell__head { justify-content: center; }
-  :root[data-nav='collapsed'] .app-nav .app-nav__search { justify-content: center; padding: 0; }
   :root[data-nav='collapsed'] .app-nav .app-nav__label { height: 1px; margin: 0.5rem 0.75rem; padding: 0; overflow: hidden; background: var(--line); }
   :root[data-nav='collapsed'] .app-nav .app-nav__item { justify-content: center; padding: 0; }
   :root[data-nav='collapsed'] .app-nav > .shell__foot { flex-direction: column; }

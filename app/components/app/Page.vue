@@ -2,7 +2,7 @@
 import { RButton } from '@roku-ui/vue'
 import { computed } from 'vue'
 
-// 每个页面的外框：标题行（右边放操作和评论开关）、可选的工具栏、正文、页脚
+// 每个页面的外框：标题行（右边放搜索、操作和评论开关）、可选的工具栏、正文、页脚
 defineProps<{
   title: string
   /** 标题旁的次要信息：条数、日期 */
@@ -27,6 +27,7 @@ const isPanelVisible = computed(() => (panelDocked.value ? panelOpen.value : pan
           <slot name="title" />
         </div>
         <div class="page-header__actions">
+          <AppSearchTrigger />
           <slot name="actions" />
           <!-- 手机上的评论入口在底部标签栏 -->
           <RButton
