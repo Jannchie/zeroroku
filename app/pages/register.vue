@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { buildLoginPath, buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
+
+definePageMeta({ layout: 'bare' })
 
 useSeoMeta({
   title: '注册',
@@ -101,67 +104,19 @@ async function register(): Promise<void> {
 </script>
 
 <template>
-  <AuxlineAuthPanel title="注册">
-    <form
-      class="zr-auth-form"
-      @submit.prevent="register"
-    >
-      <label class="zr-field">
-        用户名
-        <input
-          v-model="name"
-          type="text"
-          autocomplete="username"
-          class="zr-input w-full"
-          @input="clearFeedback"
-        >
-      </label>
-      <label class="zr-field">
-        邮箱
-        <input
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          class="zr-input w-full"
-          @input="clearFeedback"
-        >
-      </label>
-      <label class="zr-field">
-        密码
-        <input
-          v-model="password"
-          type="password"
-          autocomplete="new-password"
-          class="zr-input w-full"
-          @input="clearFeedback"
-        >
-      </label>
-      <label class="zr-field">
-        确认密码
-        <input
-          v-model="confirmPassword"
-          type="password"
-          autocomplete="new-password"
-          class="zr-input w-full"
-          @input="clearFeedback"
-        >
-      </label>
-      <AuxlineBtn
-        type="submit"
-        variant="contrast"
-        size="lg"
-        :loading="isSubmitting"
-        :disabled="!canSubmit"
-      >
+  <AppAuthPanel title="注册">
+    <form class="auth-form" @submit.prevent="register" @input="clearFeedback">
+      <AppFormField v-model="name" label="用户名" autocomplete="username" hint="2-32 个字符" />
+      <AppFormField v-model="email" label="邮箱" type="email" autocomplete="email" />
+      <AppFormField v-model="password" label="密码" type="password" autocomplete="new-password" hint="至少 8 位" />
+      <AppFormField v-model="confirmPassword" label="确认密码" type="password" autocomplete="new-password" />
+      <AppFormMessage :error="errorMessage" />
+      <RButton type="submit" size="lg" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
         创建账号
-      </AuxlineBtn>
-      <p v-if="errorMessage" class="zr-auth-error">
-        {{ errorMessage }}
-      </p>
+      </RButton>
     </form>
-    <p class="zr-auth-foot">
-      已有账号？
-      <NuxtLink :to="buildLoginPath(redirectTarget)" class="zr-auth-link-strong">登录</NuxtLink>
+    <p class="m-0 text-sm text-text-3">
+      已有账号？<NuxtLink :to="buildLoginPath(redirectTarget)" class="text-link">登录</NuxtLink>
     </p>
-  </AuxlineAuthPanel>
+  </AppAuthPanel>
 </template>

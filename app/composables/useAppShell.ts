@@ -1,32 +1,27 @@
 import { onMounted } from 'vue'
 
-// 应用外壳的界面状态：侧栏折叠、右侧面板、窄屏抽屉、命令面板。
-// 折叠与面板开合记在 localStorage，并同步到 <html data-nav / data-panel>，
-// 布局宽度由 CSS 读这两个属性决定——首屏内联脚本先写好属性，避免加载后跳一下。
+// 应用外壳的界面状态：侧栏折叠、评论栏、命令面板。侧栏在手机上的抽屉由库的 useSidebar 管。
+// 折叠与评论栏开合记在 localStorage，并同步到 <html data-nav / data-panel>，布局由 CSS 读这两个属性决定：
+// 首屏内联脚本先写好属性，避免加载后跳一下
 export type ShellPanelTab = 'comments' | 'sponsors'
 
 const NAV_KEY = 'zr-nav-collapsed'
 const PANEL_KEY = 'zr-panel-open'
+const AUTH_KEY = 'zr-authed'
 const DOCK_QUERY = '(min-width: 1280px)'
 let isInitialized = false
 
-/** 放进 <head> 的内联脚本：在首次绘制前还原侧栏 / 面板状态 */
-export const shellBootScript = `try{var d=document.documentElement;if(localStorage.getItem('${NAV_KEY}')==='1')d.dataset.nav='collapsed';if(localStorage.getItem('${PANEL_KEY}')==='0')d.dataset.panel='closed'}catch(e){}`
+/** 放进 <head> 的内联脚本：在首次绘制前还原侧栏、评论栏，以及「上次是登录状态」 */
+export const shellBootScript = `try{var d=document.documentElement;if(localStorage.getItem('${NAV_KEY}')==='1')d.dataset.nav='collapsed';if(localStorage.getItem('${PANEL_KEY}')==='0')d.dataset.panel='closed';if(localStorage.getItem('${AUTH_KEY}')==='1')d.dataset.authed=''}catch(e){}`
 
-function readFlag(key: string, fallback: boolean): boolean {
+function readFlag(key: string): string | null {
   try {
-    const stored = globalThis.localStorage?.getItem(key)
-    if (stored === '1') {
-      return true
-    }
-    if (stored === '0') {
-      return false
-    }
+    return globalThis.localStorage?.getItem(key) ?? null
   }
   catch {
     // 隐私模式下 localStorage 可能不可用，退回默认值
+    return null
   }
-  return fallback
 }
 
 function writeFlag(key: string, value: boolean): void {
@@ -38,72 +33,62 @@ function writeFlag(key: string, value: boolean): void {
   }
 }
 
+function setRootFlag(name: string, value: string | null): void {
+  const root = globalThis.document?.documentElement
+  if (!root) {
+    return
+  }
+  if (value === null) {
+    delete root.dataset[name]
+  }
+  else {
+    root.dataset[name] = value
+  }
+}
+
+/** 会话结果回来后记下是否登录：下次打开时，评论栏在结果回来前先按它留位，列表不被顶下去 */
+export function rememberAuth(isLoggedIn: boolean): void {
+  setRootFlag('authed', isLoggedIn ? '' : null)
+  writeFlag(AUTH_KEY, isLoggedIn)
+}
+
 export function useAppShell() {
   const navCollapsed = useState<boolean>('zr-shell-nav-collapsed', () => false)
   const panelOpen = useState<boolean>('zr-shell-panel-open', () => true)
   const panelTab = useState<ShellPanelTab>('zr-shell-panel-tab', () => 'comments')
-  // 窄屏下侧栏、右侧面板都变成抽屉，开合不记忆
-  const navDrawerOpen = useState<boolean>('zr-shell-nav-drawer', () => false)
+  // 窗口够宽（≥1280）时评论栏停靠在内容旁边，否则是抽屉；抽屉的开合不记忆
+  const panelDocked = useState<boolean>('zr-shell-panel-docked', () => true)
   const panelDrawerOpen = useState<boolean>('zr-shell-panel-drawer', () => false)
   const paletteOpen = useState<boolean>('zr-shell-palette', () => false)
-  // 视口够宽（≥1280）时右侧面板停靠在内容旁边，否则是抽屉
-  const panelDocked = useState<boolean>('zr-shell-panel-docked', () => true)
-
-  function applyAttributes(): void {
-    const root = globalThis.document?.documentElement
-    if (!root) {
-      return
-    }
-    if (navCollapsed.value) {
-      root.dataset.nav = 'collapsed'
-    }
-    else {
-      delete root.dataset.nav
-    }
-    if (panelOpen.value) {
-      delete root.dataset.panel
-    }
-    else {
-      root.dataset.panel = 'closed'
-    }
-  }
 
   function setNavCollapsed(value: boolean): void {
     navCollapsed.value = value
     writeFlag(NAV_KEY, value)
-    applyAttributes()
+    setRootFlag('nav', value ? 'collapsed' : null)
   }
 
   function setPanelOpen(value: boolean): void {
     panelOpen.value = value
     writeFlag(PANEL_KEY, value)
-    applyAttributes()
+    setRootFlag('panel', value ? null : 'closed')
   }
 
-  /** 顶栏 / 标签栏的面板按钮：宽屏切换停靠面板，窄屏开合抽屉；带 tab 时先切到那一页 */
-  function togglePanel(tab?: ShellPanelTab): void {
-    const switching = tab !== undefined && tab !== panelTab.value
-    if (tab) {
-      panelTab.value = tab
-    }
+  /** 宽屏开合停靠的评论栏，窄屏打开抽屉 */
+  function togglePanel(): void {
     if (panelDocked.value) {
-      setPanelOpen(switching ? true : !panelOpen.value)
+      setPanelOpen(!panelOpen.value)
       return
     }
-    panelDrawerOpen.value = switching ? true : !panelDrawerOpen.value
-    if (panelDrawerOpen.value) {
-      navDrawerOpen.value = false
+    panelDrawerOpen.value = !panelDrawerOpen.value
+  }
+
+  function showComments(): void {
+    panelTab.value = 'comments'
+    if (panelDocked.value) {
+      setPanelOpen(true)
+      return
     }
-  }
-
-  function closeDrawers(): void {
-    navDrawerOpen.value = false
-    panelDrawerOpen.value = false
-  }
-
-  function openPalette(): void {
-    closeDrawers()
-    paletteOpen.value = true
+    panelDrawerOpen.value = true
   }
 
   onMounted(() => {
@@ -111,9 +96,8 @@ export function useAppShell() {
       return
     }
     isInitialized = true
-    navCollapsed.value = readFlag(NAV_KEY, false)
-    panelOpen.value = readFlag(PANEL_KEY, true)
-    applyAttributes()
+    navCollapsed.value = readFlag(NAV_KEY) === '1'
+    panelOpen.value = readFlag(PANEL_KEY) !== '0'
     const media = globalThis.matchMedia?.(DOCK_QUERY)
     if (media) {
       panelDocked.value = media.matches
@@ -131,13 +115,11 @@ export function useAppShell() {
     panelOpen,
     panelTab,
     panelDocked,
-    navDrawerOpen,
     panelDrawerOpen,
     paletteOpen,
     setNavCollapsed,
     setPanelOpen,
     togglePanel,
-    closeDrawers,
-    openPalette,
+    showComments,
   }
 }

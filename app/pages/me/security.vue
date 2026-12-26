@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
 import { authClient } from '~~/lib/client'
 
@@ -91,62 +92,21 @@ async function changePassword() {
 </script>
 
 <template>
-  <div v-if="user" class="zr-panel">
-    <div class="zr-panel-head">
-      <h2 class="zr-panel-title">
-        修改密码<small>更新后将自动注销其他会话</small>
-      </h2>
-    </div>
-    <form class="zr-panel-body flex max-w-md flex-col gap-4" @submit.prevent="changePassword">
-      <label class="zr-field">
-        当前密码
-        <input
-          v-model="currentPassword"
-          type="password"
-          autocomplete="current-password"
-          :disabled="isChangingPassword"
-          class="zr-input w-full"
-          @input="onPasswordInput"
-        >
-      </label>
-      <label class="zr-field">
-        新密码
-        <input
-          v-model="newPassword"
-          type="password"
-          autocomplete="new-password"
-          :disabled="isChangingPassword"
-          class="zr-input w-full"
-          @input="onPasswordInput"
-        >
-        <span class="text-xs font-normal text-[var(--auxline-fg-muted)]">至少 8 位</span>
-      </label>
-      <label class="zr-field">
-        确认新密码
-        <input
-          v-model="confirmPassword"
-          type="password"
-          autocomplete="new-password"
-          :disabled="isChangingPassword"
-          class="zr-input w-full"
-          @input="onPasswordInput"
-        >
-      </label>
-      <p v-if="passwordError" class="zr-note zr-note--error" role="alert">
-        {{ passwordError }}
-      </p>
-      <p v-else-if="passwordSuccess" class="zr-note zr-note--ok" role="status">
-        {{ passwordSuccess }}
-      </p>
-      <AuxlineBtn
-        type="submit"
-        variant="contrast"
-        class="self-start"
-        :loading="isChangingPassword"
-        :disabled="!canChangePassword"
-      >
-        更新密码
-      </AuxlineBtn>
+  <section v-if="user">
+    <h2 class="section-title mb-3">
+      修改密码
+    </h2>
+    <form class="grid max-w-sm gap-3.5" @submit.prevent="changePassword" @input="onPasswordInput">
+      <AppFormField v-model="currentPassword" label="当前密码" type="password" autocomplete="current-password" :disabled="isChangingPassword" />
+      <AppFormField v-model="newPassword" label="新密码" type="password" autocomplete="new-password" hint="至少 8 位" :disabled="isChangingPassword" />
+      <AppFormField v-model="confirmPassword" label="确认新密码" type="password" autocomplete="new-password" :disabled="isChangingPassword" />
+      <AppFormMessage :error="passwordError" :success="passwordSuccess" />
+      <div class="flex items-center gap-3">
+        <RButton type="submit" variant="primary" :loading="isChangingPassword" :disabled="!canChangePassword">
+          更新密码
+        </RButton>
+        <span class="text-xs text-text-3">其他设备会退出登录</span>
+      </div>
     </form>
-  </div>
+  </section>
 </template>

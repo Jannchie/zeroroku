@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { formatDateTime } from '~~/lib/formatDateTime'
 
@@ -31,15 +32,6 @@ useSeoMeta({
 })
 
 const searchQuery = ref('')
-const quickLinks = [
-  { label: '粉丝总榜', to: '/bilibili/rank', icon: 'i-heroicons-trophy' },
-  { label: '7 日涨粉榜', to: '/bilibili/rank/rate7/desc', icon: 'i-heroicons-arrow-trending-up' },
-  { label: '7 日掉粉榜', to: '/bilibili/rank/rate7/asc', icon: 'i-heroicons-arrow-trending-down' },
-  { label: '直播收入榜', to: '/bilibili/live/rank', icon: 'i-heroicons-gift' },
-  { label: '观测者榜', to: '/rank', icon: 'i-heroicons-users' },
-  { label: '关于本站', to: '/open-letter', icon: 'i-heroicons-information-circle' },
-]
-
 // 首页只负责把关键词带到搜索页，结果在 /bilibili 展示
 function submitSearch() {
   const q = searchQuery.value.trim()
@@ -624,190 +616,93 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="zr-page zr-page--wide zr-home">
+  <AppPage title="ZeroRoku" meta="06 数据观测站">
+    <template #actions>
+      <RButton icon="i-jannchie-terminal" :label="logToggleLabel" :pressed="logEnabled" @click="toggleLogStream" />
+    </template>
     <!--
-      首页是一整块舞台：看板娘直接站在页面右缘（宽屏随滚动留在视口里），日志流铺在她身后；
-      搜索、入口、榜单预览顺着左边排下来，不再各自装进卡片。窄屏时她退到页眉右上角，只露上半身
+      看板娘直接站在页面右缘（内容滚动时留在视口里），日志流铺在她身后；
+      搜索、大家都在看、榜单预览顺着左边排下来。内容区窄时她退到右上角，只露上半身
     -->
-    <div class="zr-home-stage" role="img" aria-label="看板娘">
-      <div class="zr-home-stage-pin">
-        <div v-if="logEnabled" class="zr-home-log" aria-hidden="true">
-          <div
-            v-for="line in logLines"
-            :key="line.id"
-            class="whitespace-pre-wrap break-all"
-          >
-            {{ line.text }}
+    <div class="home">
+      <div class="home-stage" role="img" aria-label="看板娘">
+        <div class="home-stage__pin">
+          <div v-if="logEnabled" class="home-stage__log" aria-hidden="true">
+            <div v-for="line in logLines" :key="line.id" class="whitespace-pre-wrap break-all">
+              {{ line.text }}
+            </div>
+          </div>
+          <div ref="containerRef" class="home-stage__figure">
+            <canvas
+              ref="canvasRef"
+              class="block h-full w-full transition-opacity duration-500 ease-out"
+              :class="canvasVisible ? 'opacity-100' : 'opacity-0'"
+            />
           </div>
         </div>
-        <div ref="containerRef" class="zr-home-figure">
-          <canvas
-            ref="canvasRef"
-            class="block h-full w-full transition-opacity duration-500 ease-out"
-            :class="canvasVisible ? 'opacity-100' : 'opacity-0'"
-          />
+      </div>
+      <div class="home-main">
+        <form class="home-search" role="search" @submit.prevent="submitSearch">
+          <BilibiliAuthorSearch v-model="searchQuery" />
+        </form>
+        <BilibiliVisitTop :limit="12" />
+        <div class="home-previews section">
+          <BilibiliRankPreview title="7 日涨粉" to="/bilibili/rank/rate7/desc" api-url="/api/bilibili/fans-trend?period=7&direction=up" value-key="delta" />
+          <BilibiliRankPreview title="7 日掉粉" to="/bilibili/rank/rate7/asc" api-url="/api/bilibili/fans-trend?period=7&direction=down" value-key="delta" />
+          <BilibiliRankPreview title="1 日涨粉" to="/bilibili/rank/rate1/desc" api-url="/api/bilibili/fans-trend?period=1&direction=up" value-key="delta" />
+          <BilibiliRankPreview title="粉丝总榜" to="/bilibili/rank" api-url="/api/bilibili/fans-ranking" value-key="fans" />
         </div>
       </div>
     </div>
-    <header class="zr-home-head">
-      <div class="min-w-0">
-        <h1 class="zr-home-title">
-          ZeroRoku
-        </h1>
-        <p class="zr-home-sub">
-          06 数据观测站
-        </p>
-      </div>
-      <AuxlineBtn
-        size="sm"
-        variant="outline"
-        :aria-pressed="logEnabled"
-        @click="toggleLogStream"
-      >
-        <span class="zr-dot" :class="logEnabled ? 'text-[var(--zr-success)]' : 'text-[var(--auxline-line-strong)]'" aria-hidden="true" />
-        {{ logToggleLabel }}
-      </AuxlineBtn>
-    </header>
-    <div class="zr-home-main">
-      <form class="zr-home-search" role="search" @submit.prevent="submitSearch">
-        <BilibiliAuthorSearchBox v-model="searchQuery" />
-      </form>
-      <nav class="zr-home-links" aria-label="常用入口">
-        <NuxtLink
-          v-for="item in quickLinks"
-          :key="item.to"
-          :to="item.to"
-          class="zr-home-link"
-        >
-          <span class="zr-home-link-icon" aria-hidden="true">
-            <span class="zr-icon" :class="item.icon" />
-          </span>
-          <span class="zr-home-link-label">{{ item.label }}</span>
-        </NuxtLink>
-      </nav>
-      <div class="zr-home-previews">
-        <BilibiliRankPreview
-          title="7 日涨粉"
-          to="/bilibili/rank/rate7/desc"
-          api-url="/api/bilibili/fans-trend?period=7&direction=up"
-          value-key="delta"
-          show-sign
-        />
-        <BilibiliRankPreview
-          title="粉丝总榜"
-          to="/bilibili/rank"
-          api-url="/api/bilibili/fans-ranking"
-          value-key="fans"
-        />
-      </div>
-    </div>
-  </div>
+  </AppPage>
 </template>
 
 <style>
-/*
- * 首页：一整块舞台，没有卡片。
- * 两种形态按内容区宽度（容器查询，容器是 layouts/default.vue 的 .zr-app-content）切换——
- * 侧栏、右侧面板开合都会改变内容区宽度，所以不看视口：
- *   窄（< 700）：看板娘在页眉右上角露上半身，下沿藏进搜索框背后
- *   宽（≥ 700）：看板娘站在页面右缘，高度跟视口走，内容滚动时她留在原地
- */
-/* 写成 .zr-page.zr-home：gap / padding 要压过 base.css 的 .zr-page，不能指望样式表加载顺序 */
-.zr-page.zr-home {
-  position: relative; flex: 1; gap: 16px;
-  --zr-home-stage-w: min(58cqw, 280px);
-  --zr-home-hero-h: 196px;
+/* 两种形态按内容区宽度切换（容器是 app.css 的 .app-content）：侧栏、评论栏的开合都会改变它，所以不看视口 */
+.home {
+  position: relative; min-height: calc(100svh - 12rem);
+  --stage-w: min(52cqw, 15rem);
   /* 舞台底边溶解带：窄屏舞台矮，留给它的只有 30 来 px */
   --zr-home-fade-img: var(--dz-fade-48); --zr-home-fade-len: 48px;
 }
-
-/* —— 舞台 —— */
-.zr-home-stage { position: absolute; top: 0; right: 0; z-index: 0; width: var(--zr-home-stage-w); height: var(--zr-home-hero-h); pointer-events: none; }
-.zr-home-stage-pin { position: relative; height: 100%; overflow: hidden; }
+.home-stage { position: absolute; top: -0.25rem; right: 0; z-index: 0; width: var(--stage-w); height: 10.5rem; pointer-events: none; }
+.home-stage__pin { position: relative; height: 100%; overflow: hidden; }
 /*
- * 舞台上的渐隐都用有序抖动（Bayer）溶解，不用渐变：遮罩 = 上面一块实心 + 贴底一条「上密下疏」的图案横向平铺。
- * 图案是 assets/css/dither-patterns.css 里的 --dz-*（1px 一格的位图），尺寸乘 --dz-u、再加 pixelated，让每格对齐设备像素、保持硬边
+ * 渐隐用有序抖动（Bayer）溶解，不用渐变：遮罩 = 上面一块实心 + 贴底一条「上密下疏」的图案横向平铺。
+ * 图案是 dither-patterns.css 里的 --dz-*（1px 一格的位图），尺寸乘 --dz-u、再加 pixelated，让每格对齐设备像素
  */
-.zr-home-log, .zr-home-figure {
+.home-stage__log, .home-stage__figure {
   image-rendering: pixelated;
-  --zr-home-fade-h: calc(var(--zr-home-fade-len) * var(--dz-u));
-  --zr-mask:
-    var(--zr-home-fade-img) 0 100% / calc(16px * var(--dz-u)) var(--zr-home-fade-h) repeat-x,
-    var(--dz-solid) 0 0 / 100% calc(100% - var(--zr-home-fade-h)) no-repeat;
-  -webkit-mask: var(--zr-mask); mask: var(--zr-mask);
+  --fade-h: calc(var(--zr-home-fade-len) * var(--dz-u));
+  --stage-mask:
+    var(--zr-home-fade-img) 0 100% / calc(16px * var(--dz-u)) var(--fade-h) repeat-x,
+    var(--dz-solid) 0 0 / 100% calc(100% - var(--fade-h)) no-repeat;
+  -webkit-mask: var(--stage-mask); mask: var(--stage-mask);
 }
-/* 日志流：铺在看板娘身后，朝内容一侧和底部溶解 */
-.zr-home-log {
-  position: absolute; inset: 0; overflow: hidden; padding: 12px var(--zr-gutter) 0 12px;
-  font-family: var(--zr-font-mono); font-size: 12px; line-height: 20px; color: var(--auxline-fg-muted); opacity: .75;
-}
-/* 立绘：模型只画到膝盖（宽屏）或被舞台底边裁掉下半身（窄屏），底部溶解，把切边化进页面 */
-.zr-home-figure { position: absolute; inset: 0; }
-.zr-home-figure > canvas { image-rendering: auto; }
+.home-stage__log { position: absolute; inset: 0; overflow: hidden; padding: 0.75rem 0 0 0.75rem; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.25rem; color: var(--text-3); }
+.home-stage__figure { position: absolute; inset: 0; }
+.home-stage__figure > canvas { image-rendering: auto; }
 
-/* —— 页眉：标题 + 日志开关 —— */
-.zr-home-head { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 140px; padding: 4px 2px 0; }
-.zr-home-title { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
-.zr-home-sub { margin-top: 4px; font-size: 13px; color: var(--auxline-fg-muted); }
-
-/* —— 左侧内容 —— */
-.zr-home-main { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; gap: 20px; container: homemain / inline-size; }
-.zr-home-search .zr-search { height: 52px; padding: 0 8px 0 16px; border-radius: var(--zr-radius-lg); box-shadow: var(--zr-shadow-sm); }
-.zr-home-search .zr-search:focus-within { box-shadow: 0 0 0 3px var(--zr-accent-soft), var(--zr-shadow-sm); }
-.zr-home-search .zr-search input { font-size: 15px; }
-
-/* 入口：不带边框的一排图标链接，悬停才有底。窄的时候图标在上、文字在下 */
-.zr-home-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
-.zr-home-link {
-  display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px;
-  border-radius: var(--zr-radius-lg); font-size: 13px; font-weight: 500; line-height: 1.35; text-align: center; color: var(--auxline-fg);
-  transition: background-color var(--zr-dur-fast);
-}
-.zr-home-link:hover { background: var(--auxline-bg-hover); }
-.zr-home-link:active { background: var(--zr-bg-active); }
-.zr-home-link-icon {
-  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px;
-  border-radius: var(--zr-radius-lg); background: var(--zr-accent-soft); color: var(--zr-accent);
-}
-.zr-home-link-label { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.zr-home-previews { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 32px; }
-
-@container homemain (min-width: 400px) {
-  .zr-home-link { flex-direction: row; gap: 10px; padding: 8px; font-size: 14px; text-align: left; }
-  .zr-home-link-icon { width: 36px; height: 36px; border-radius: var(--zr-radius); }
-}
-@container homemain (min-width: 620px) {
-  .zr-home-previews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container homemain (min-width: 780px) {
-  .zr-home-links { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.home-main { position: relative; z-index: 1; padding-top: 10rem; container: homemain / inline-size; }
+.home-search { margin-bottom: 1.5rem; }
+.home-previews { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+@container homemain (min-width: 34rem) {
+  .home-previews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@container content (min-width: 700px) {
-  .zr-page.zr-home {
-    gap: 28px; padding-top: 32px; --zr-home-stage-w: clamp(290px, 42cqw, 600px);
-    --zr-home-fade-img: var(--dz-fade-128); --zr-home-fade-len: 128px;
-  }
-  .zr-home-stage { bottom: 0; height: auto; }
-  .zr-home-stage-pin { position: sticky; top: 0; height: min(100%, calc(100svh - var(--zr-topbar-h))); }
-  /* 朝内容一侧再加一层「左疏右密」的图案（768px 宽，够盖住最宽 600px 的舞台），和底边那两层求交 */
-  .zr-home-log {
-    padding-top: 76px;
-    --zr-mask:
+@container content (min-width: 44rem) {
+  .home { --stage-w: clamp(17rem, 36cqw, 30rem); --zr-home-fade-img: var(--dz-fade-128); --zr-home-fade-len: 128px; }
+  .home-stage { bottom: 0; height: auto; }
+  .home-stage__pin { position: sticky; top: 3.5rem; height: min(100%, calc(100svh - 5rem)); }
+  /* 朝内容一侧再加一层「左疏右密」的图案，和底边那两层求交 */
+  .home-stage__log {
+    --stage-mask:
       var(--dz-side) 0 0 / calc(768px * var(--dz-u)) calc(16px * var(--dz-u)) repeat-y,
-      var(--zr-home-fade-img) 0 100% / calc(16px * var(--dz-u)) var(--zr-home-fade-h) repeat-x,
-      var(--dz-solid) 0 0 / 100% calc(100% - var(--zr-home-fade-h)) no-repeat;
+      var(--zr-home-fade-img) 0 100% / calc(16px * var(--dz-u)) var(--fade-h) repeat-x,
+      var(--dz-solid) 0 0 / 100% calc(100% - var(--fade-h)) no-repeat;
     -webkit-mask-composite: source-in, source-over, source-over;
     mask-composite: intersect, add, add;
   }
-  .zr-home-head { flex-direction: row; justify-content: space-between; min-height: 0; }
-  .zr-home-title { font-size: 40px; }
-  .zr-home-sub { font-size: 14px; }
-  .zr-home-main { gap: 28px; padding-right: calc(var(--zr-home-stage-w) - var(--zr-gutter)); }
-}
-/* 有底部标签栏的视口：看板娘的高度让出标签栏 */
-@media (max-width: 1023px) {
-  .zr-home-stage-pin { max-height: calc(100svh - var(--zr-topbar-h) - var(--zr-tabbar-h) - env(safe-area-inset-bottom)); }
+  .home-main { padding-top: 0.25rem; padding-right: calc(var(--stage-w) + 1rem); }
 }
 </style>

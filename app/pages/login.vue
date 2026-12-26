@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { buildRegisterPath, buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
+
+definePageMeta({ layout: 'bare' })
 
 const email = ref('')
 const password = ref('')
@@ -135,70 +138,30 @@ async function signInWithPassword() {
 </script>
 
 <template>
-  <AuxlineAuthPanel title="登录">
-    <form
-      class="zr-auth-form"
-      @submit.prevent="signInWithPassword"
-    >
-      <p v-if="resetSuccessMessage" class="zr-auth-ok">
-        {{ resetSuccessMessage }}
-      </p>
-      <p v-else-if="verifiedSuccessMessage" class="zr-auth-ok">
-        {{ verifiedSuccessMessage }}
-      </p>
-      <label class="zr-field">
-        邮箱
-        <input
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          class="zr-input w-full"
-        >
-      </label>
-      <div class="zr-field">
-        <span class="flex items-baseline justify-between">
-          <label for="login-password">密码</label>
-          <NuxtLink to="/forgot-password" class="zr-auth-link">忘记密码？</NuxtLink>
-        </span>
-        <input
-          id="login-password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          class="zr-input w-full"
-          @keydown.enter.exact.prevent="signInWithPassword"
-        >
-      </div>
-      <p v-if="credentialError" class="zr-auth-error">
-        {{ credentialError }}
-      </p>
-      <AuxlineBtn
-        type="submit"
-        variant="contrast"
-        size="lg"
-        :loading="isCredentialSigningIn"
-        :disabled="!email || !password"
-      >
+  <AppAuthPanel title="登录">
+    <form class="auth-form" @submit.prevent="signInWithPassword">
+      <AppFormMessage :error="credentialError" :success="resetSuccessMessage ?? verifiedSuccessMessage" />
+      <AppFormField v-model="email" label="邮箱" type="email" autocomplete="email" />
+      <AppFormField v-model="password" label="密码" type="password" autocomplete="current-password">
+        <template #label>
+          <NuxtLink to="/forgot-password" class="text-link text-xs">
+            忘记密码
+          </NuxtLink>
+        </template>
+      </AppFormField>
+      <RButton type="submit" size="lg" variant="primary" :loading="isCredentialSigningIn" :disabled="!email || !password">
         登录
-      </AuxlineBtn>
+      </RButton>
     </form>
-    <div class="zr-auth-divider" aria-hidden="true">
-      或
+    <div class="grid gap-2">
+      <RButton size="lg" :loading="isSocialSigningIn" @click="signInWithGithub">
+        <span class="i-jannchie-github" aria-hidden="true" />
+        使用 GitHub 登录
+      </RButton>
+      <AppFormMessage :error="socialError" />
     </div>
-    <AuxlineBtn
-      size="lg"
-      variant="outline"
-      :loading="isSocialSigningIn"
-      @click="signInWithGithub"
-    >
-      使用 GitHub 登录
-    </AuxlineBtn>
-    <p v-if="socialError" class="zr-auth-error">
-      {{ socialError }}
+    <p class="m-0 text-sm text-text-3">
+      还没有账号？<NuxtLink :to="buildRegisterPath(redirectTarget)" class="text-link">注册</NuxtLink>
     </p>
-    <p class="zr-auth-foot">
-      还没有账号？
-      <NuxtLink :to="buildRegisterPath(redirectTarget)" class="zr-auth-link-strong">注册</NuxtLink>
-    </p>
-  </AuxlineAuthPanel>
+  </AppAuthPanel>
 </template>

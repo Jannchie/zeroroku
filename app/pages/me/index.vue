@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
 import { authClient } from '~~/lib/client'
 import { buildVerificationCallbackUrl } from '~~/lib/auth-links'
@@ -16,19 +17,6 @@ const user = computed(() => session.value?.data?.user ?? null)
 const resendError = ref<string | null>(null)
 const resendSuccess = ref<string | null>(null)
 const isSendingVerification = ref(false)
-
-const numberFormatter = new Intl.NumberFormat('zh-CN')
-
-function formatNumber(value: number | string | null | undefined): string {
-  if (typeof value === 'number') {
-    return numberFormatter.format(Number.isFinite(value) ? value : 0)
-  }
-  if (typeof value === 'string') {
-    const parsed = Number.parseFloat(value)
-    return Number.isNaN(parsed) ? '0' : numberFormatter.format(parsed)
-  }
-  return '0'
-}
 
 function formatDate(value: string | Date | null | undefined): string {
   return formatDateTime(value, { fallback: '--', useRawOnInvalid: false })
@@ -70,60 +58,36 @@ async function resendVerificationEmail(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="user" class="flex flex-col gap-3 sm:gap-4">
-    <div class="zr-stats zr-stats--2">
-      <div class="zr-stat">
-        <span class="zr-stat-label">经验</span>
-        <span class="zr-stat-value">{{ formatNumber(user.exp) }}</span>
-        <span class="zr-stat-meta">观测者榜按经验排名</span>
+  <div v-if="user">
+    <div class="mb-4 grid grid-cols-2 -mx-3.5">
+      <div class="stat">
+        <span class="stat__label">经验</span>
+        <span class="stat__value">{{ formatCount(user.exp) }}</span>
       </div>
-      <div class="zr-stat">
-        <span class="zr-stat-label">积分</span>
-        <span class="zr-stat-value">{{ formatNumber(user.credit) }}</span>
-        <span class="zr-stat-meta">观测 UP 主、发表评论时消耗</span>
+      <div class="stat">
+        <span class="stat__label">积分</span>
+        <span class="stat__value">{{ formatCount(user.credit) }}</span>
       </div>
     </div>
-
-    <div class="zr-panel">
-      <div class="zr-panel-head">
-        <h2 class="zr-panel-title">
-          账户
-        </h2>
+    <div class="form-row">
+      <span>邮箱验证</span>
+      <div class="flex items-center gap-3">
+        <span class="chip chip--sm" :class="user.emailVerified ? 'chip--success' : 'chip--danger'">
+          {{ user.emailVerified ? '已验证' : '未验证' }}
+        </span>
+        <RButton v-if="!user.emailVerified" size="sm" :loading="isSendingVerification" @click="resendVerificationEmail">
+          重新发送
+        </RButton>
       </div>
-      <div class="zr-kv">
-        <span class="zr-kv-label">邮箱验证</span>
-        <div class="flex items-center gap-3">
-          <span class="zr-tag" :class="user.emailVerified ? 'zr-tag--success' : 'zr-tag--danger'">
-            {{ user.emailVerified ? '已验证' : '未验证' }}
-          </span>
-          <AuxlineBtn
-            v-if="!user.emailVerified"
-            type="button"
-            size="xs"
-            variant="outline"
-            :loading="isSendingVerification"
-            @click="resendVerificationEmail"
-          >
-            重新发送
-          </AuxlineBtn>
-        </div>
-      </div>
-      <div v-if="resendError || resendSuccess" class="zr-kv">
-        <p v-if="resendError" class="zr-note zr-note--error" role="alert">
-          {{ resendError }}
-        </p>
-        <p v-else class="zr-note zr-note--ok" role="status">
-          {{ resendSuccess }}
-        </p>
-      </div>
-      <div class="zr-kv">
-        <span class="zr-kv-label">注册时间</span>
-        <span class="zr-kv-value">{{ formatDate(user.createdAt) }}</span>
-      </div>
-      <div class="zr-kv">
-        <span class="zr-kv-label">最近更新</span>
-        <span class="zr-kv-value">{{ formatDate(user.updatedAt) }}</span>
-      </div>
+    </div>
+    <AppFormMessage :error="resendError" :success="resendSuccess" />
+    <div class="form-row">
+      <span>注册时间</span>
+      <span class="num text-text-2">{{ formatDate(user.createdAt) }}</span>
+    </div>
+    <div class="form-row">
+      <span>最近更新</span>
+      <span class="num text-text-2">{{ formatDate(user.updatedAt) }}</span>
     </div>
   </div>
 </template>

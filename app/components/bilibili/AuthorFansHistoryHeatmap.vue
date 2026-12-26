@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@roku-ui/vue'
 import { computed } from 'vue'
 import { formatDateTimeFromDate } from '~~/lib/formatDateTime'
 
@@ -35,7 +36,6 @@ const props = withDefaults(defineProps<{
   loading: false,
 })
 
-const cellGap = 4
 const weekStart = 0
 
 const deltaFormatter = new Intl.NumberFormat('zh-CN', { signDisplay: 'exceptZero' })
@@ -230,145 +230,53 @@ const calendarData = computed(() => {
   }
 })
 
-const gridStyle = computed(() => ({
-  '--weeks': String(calendarData.value.weeks),
-  '--cell-gap': `${cellGap}px`,
-}))
+const gridStyle = computed(() => ({ '--weeks': calendarData.value.weeks }))
 </script>
 
 <template>
-  <div class="heatmap-root flex flex-col gap-3 p-[var(--zr-pad)]">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <span class="text-xs font-medium text-[var(--auxline-fg-2)]">
-        粉丝日变化<span class="ml-2 font-normal text-[var(--auxline-fg-muted)]">近 {{ calendarData.weeks }} 周</span>
-      </span>
-      <span class="heatmap-legend" aria-hidden="true">
+  <div class="heatmap">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-text-3">
+      <span>近 {{ calendarData.weeks }} 周每日变化</span>
+      <span class="flex items-center gap-1" aria-hidden="true">
         掉粉
-        <span v-for="level in [4, 3, 2, 1]" :key="`neg-${level}`" class="heatmap-cell" data-sign="neg" :data-level="level" />
-        <span class="heatmap-cell" />
-        <span v-for="level in [1, 2, 3, 4]" :key="`pos-${level}`" class="heatmap-cell" data-sign="pos" :data-level="level" />
+        <span v-for="level in [4, 3, 2, 1]" :key="`neg-${level}`" class="heatmap__cell" data-sign="neg" :data-level="level" />
+        <span class="heatmap__cell" />
+        <span v-for="level in [1, 2, 3, 4]" :key="`pos-${level}`" class="heatmap__cell" data-sign="pos" :data-level="level" />
         涨粉
       </span>
     </div>
-
     <!-- 骨架用同一个网格摆一列 7 格撑出高度，和有数据时一样高（格子大小跟着宽度变，写不成固定值） -->
     <div v-if="props.loading" class="relative" aria-hidden="true">
-      <div class="heatmap-grid invisible" :style="gridStyle">
-        <span v-for="index in 7" :key="index" class="heatmap-cell" />
+      <div class="heatmap__grid invisible" :style="gridStyle">
+        <span v-for="index in 7" :key="index" class="heatmap__cell" />
       </div>
-      <div class="zr-skel absolute inset-0 rounded-lg" />
+      <div class="skeleton absolute inset-0 h-full" />
     </div>
-    <div
-      v-else-if="!calendarData.hasData"
-      class="flex min-h-[120px] items-center justify-center rounded-lg bg-[var(--auxline-bg-emphasis)]"
-    >
-      <span class="text-xs text-[var(--auxline-fg-muted)]">
-        暂无数据
-      </span>
-    </div>
-    <div v-else class="heatmap-grid-wrapper">
-      <div class="heatmap-grid" :style="gridStyle">
-        <span
-          v-for="day in calendarData.days"
-          :key="day.key"
-          class="heatmap-cell"
-          :data-level="day.level"
-          :data-sign="day.sign"
-          :title="day.title"
-          :aria-label="day.title"
-          role="img"
-        />
-      </div>
+    <div v-else class="heatmap__grid" :style="gridStyle" role="img" aria-label="每日粉丝变化热力图，数值见下方明细表">
+      <span
+        v-for="day in calendarData.days"
+        :key="day.key"
+        v-tooltip="day.title"
+        class="heatmap__cell"
+        :data-level="day.level"
+        :data-sign="day.sign"
+      />
     </div>
   </div>
 </template>
 
-<style scoped>
-.heatmap-grid-wrapper {
-  overflow-x: hidden;
-}
-
-.heatmap-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
-  grid-template-rows: repeat(7, auto);
-  grid-auto-flow: column;
-  gap: var(--cell-gap);
-  width: 100%;
-}
-
-:global(.heatmap-root) {
-  /* 涨用成功色、跌用危险色，四档深浅；与数字卡、表格里的涨跌着色一致，亮暗两套自动跟随 token */
-  --heatmap-pos-1: color-mix(in srgb, var(--zr-success) 18%, var(--auxline-bg));
-  --heatmap-pos-2: color-mix(in srgb, var(--zr-success) 38%, var(--auxline-bg));
-  --heatmap-pos-3: color-mix(in srgb, var(--zr-success) 62%, var(--auxline-bg));
-  --heatmap-pos-4: color-mix(in srgb, var(--zr-success) 88%, var(--auxline-bg));
-  --heatmap-neg-1: color-mix(in srgb, var(--zr-danger) 18%, var(--auxline-bg));
-  --heatmap-neg-2: color-mix(in srgb, var(--zr-danger) 38%, var(--auxline-bg));
-  --heatmap-neg-3: color-mix(in srgb, var(--zr-danger) 62%, var(--auxline-bg));
-  --heatmap-neg-4: color-mix(in srgb, var(--zr-danger) 88%, var(--auxline-bg));
-}
-
-.heatmap-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--auxline-fg-muted);
-}
-
-.heatmap-legend .heatmap-cell {
-  width: 10px;
-}
-
-.heatmap-cell {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 2px;
-  background-color: var(--auxline-bg-hover);
-}
-
-.heatmap-cell[data-sign='pos'][data-level='1'] {
-  background-color: var(--heatmap-pos-1);
-}
-
-.heatmap-cell[data-sign='pos'][data-level='2'] {
-  background-color: var(--heatmap-pos-2);
-}
-
-.heatmap-cell[data-sign='pos'][data-level='3'] {
-  background-color: var(--heatmap-pos-3);
-}
-
-.heatmap-cell[data-sign='pos'][data-level='4'] {
-  background-color: var(--heatmap-pos-4);
-}
-
-.heatmap-cell[data-sign='neg'][data-level='1'] {
-  background-color: var(--heatmap-neg-1);
-}
-
-.heatmap-cell[data-sign='neg'][data-level='2'] {
-  background-color: var(--heatmap-neg-2);
-}
-
-.heatmap-cell[data-sign='neg'][data-level='3'] {
-  background-color: var(--heatmap-neg-3);
-}
-
-.heatmap-cell[data-sign='neg'][data-level='4'] {
-  background-color: var(--heatmap-neg-4);
-}
-
-/* 手机上格子很小，间隙收到 2px，别让空白比格子还宽 */
-@media (max-width: 639px) {
-  .heatmap-grid {
-    gap: 2px;
-  }
-
-  .heatmap-cell {
-    border-radius: 1px;
-  }
+<style>
+.heatmap__grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); gap: 2px; }
+/* 涨用成功色、跌用危险色，四档深浅，和数字的涨跌着色一致 */
+.heatmap__cell { display: block; width: 100%; aspect-ratio: 1; border-radius: 2px; background: var(--fill); }
+.heatmap__cell:not(.heatmap__grid > *) { width: 0.625rem; }
+.heatmap__cell[data-sign='pos'] { --heat: var(--success); }
+.heatmap__cell[data-sign='neg'] { --heat: var(--danger); }
+.heatmap__cell[data-level='1'] { background: color-mix(in srgb, var(--heat) 22%, var(--surface)); }
+.heatmap__cell[data-level='2'] { background: color-mix(in srgb, var(--heat) 42%, var(--surface)); }
+.heatmap__cell[data-level='3'] { background: color-mix(in srgb, var(--heat) 65%, var(--surface)); }
+.heatmap__cell[data-level='4'] { background: color-mix(in srgb, var(--heat) 90%, var(--surface)); }
+@container content (min-width: 40rem) {
+  .heatmap__grid { gap: 3px; }
 }
 </style>

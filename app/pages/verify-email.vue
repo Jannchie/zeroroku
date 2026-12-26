@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { buildLoginPath, buildVerificationCallbackUrl, resolveRedirectPath } from '~~/lib/auth-links'
+
+definePageMeta({ layout: 'bare' })
 
 useSeoMeta({
   title: '邮箱验证',
@@ -31,13 +34,6 @@ const pageTitle = computed(() => {
 })
 
 const isVerified = computed(() => isCompleteMode.value && !routeError.value)
-
-const pageSubtitle = computed(() => {
-  if (isCompleteMode.value) {
-    return routeError.value ? '验证链接可能已失效，请重新发送' : undefined
-  }
-  return '我们已经向你的邮箱发送了一封验证邮件'
-})
 
 const statusMessage = computed(() => {
   if (isCompleteMode.value) {
@@ -109,64 +105,26 @@ async function resendVerificationEmail(): Promise<void> {
 </script>
 
 <template>
-  <AuxlineAuthPanel :title="pageTitle" :subtitle="pageSubtitle">
-    <div class="zr-auth-form">
-      <p v-if="statusMessage" class="zr-auth-hint">
-        {{ statusMessage }}
-      </p>
-      <AuxlineBtn
-        v-if="isVerified"
-        :to="loginPath"
-        variant="contrast"
-        size="lg"
-      >
-        登录
-      </AuxlineBtn>
-
-      <template v-if="!isCompleteMode || routeError">
-        <label class="zr-field">
-          邮箱
-          <input
-            v-model="email"
-            type="email"
-            autocomplete="email"
-            class="zr-input w-full"
-            @input="onEmailInput"
-          >
-        </label>
-        <AuxlineBtn
-          type="button"
-          variant="contrast"
-          size="lg"
-          :loading="isSubmitting"
-          :disabled="!canSubmit"
-          @click="resendVerificationEmail"
-        >
+  <AppAuthPanel :title="pageTitle" :subtitle="statusMessage ?? undefined">
+    <NuxtLink v-if="isVerified" :to="loginPath" class="btn btn--primary btn--lg">
+      登录
+    </NuxtLink>
+    <template v-else>
+      <form class="auth-form" @submit.prevent="resendVerificationEmail" @input="onEmailInput">
+        <AppFormField v-model="email" label="邮箱" type="email" autocomplete="email" />
+        <AppFormMessage :error="errorMessage" :success="successMessage" />
+        <RButton type="submit" size="lg" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
           重新发送验证邮件
-        </AuxlineBtn>
-      </template>
-
-      <p v-if="errorMessage" class="zr-auth-error">
-        {{ errorMessage }}
-      </p>
-      <p v-else-if="successMessage" class="zr-auth-ok">
-        {{ successMessage }}
-      </p>
-
-      <template v-if="!isVerified">
-        <NuxtLink
-          :to="loginPath"
-          class="zr-auth-link"
-        >
+        </RButton>
+      </form>
+      <div class="flex gap-4 text-sm">
+        <NuxtLink :to="loginPath" class="text-link">
           返回登录
         </NuxtLink>
-        <NuxtLink
-          to="/register"
-          class="zr-auth-link"
-        >
+        <NuxtLink to="/register" class="text-link">
           返回注册
         </NuxtLink>
-      </template>
-    </div>
-  </AuxlineAuthPanel>
+      </div>
+    </template>
+  </AppAuthPanel>
 </template>

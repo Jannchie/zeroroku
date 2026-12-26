@@ -5,7 +5,7 @@
 ## Project Structure & Module Organization
 
 - `app/` holds the Nuxt app source (pages, layouts, components). Routes live under `app/pages/` (e.g., `app/pages/login.vue`).
-- `app/components/auxline/` contains reusable UI elements specific to the Auxline design system.
+- `app/components/app/` holds the app shell and shared parts, built on `@roku-ui/vue` 1.0 (read `node_modules/@roku-ui/vue/docs/` before writing UI; run `npx roku check app` after). `app/assets/css/app.css` is only for what the library lacks.
 - `server/` contains Nitro server code and API routes (e.g., `server/api/auth/*.ts`) plus server plugins.
 - `lib/` contains shared runtime utilities such as auth and database setup.
 - `drizzle/` is generated output for schema introspection/migrations; treat it as build artifacts unless you are updating DB schema.

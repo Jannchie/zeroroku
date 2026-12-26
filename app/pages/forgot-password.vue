@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
 import { authClient } from '~~/lib/client'
+
+definePageMeta({ layout: 'bare' })
 
 useSeoMeta({
   title: '找回密码',
@@ -74,42 +77,16 @@ async function requestPasswordReset(): Promise<void> {
 </script>
 
 <template>
-  <AuxlineAuthPanel title="找回密码">
-    <form
-      class="zr-auth-form"
-      @submit.prevent="requestPasswordReset"
-    >
-      <label class="zr-field">
-        邮箱
-        <input
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          class="zr-input w-full"
-          @input="onEmailInput"
-        >
-      </label>
-      <AuxlineBtn
-        type="submit"
-        variant="contrast"
-        size="lg"
-        :loading="isSubmitting"
-        :disabled="!canSubmit"
-      >
+  <AppAuthPanel title="找回密码">
+    <form class="auth-form" @submit.prevent="requestPasswordReset" @input="onEmailInput">
+      <AppFormField v-model="email" label="邮箱" type="email" autocomplete="email" />
+      <AppFormMessage :error="errorMessage" :success="successMessage" />
+      <RButton type="submit" size="lg" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
         发送重置邮件
-      </AuxlineBtn>
-      <p v-if="errorMessage" class="zr-auth-error">
-        {{ errorMessage }}
-      </p>
-      <p v-else-if="successMessage" class="zr-auth-ok">
-        {{ successMessage }}
-      </p>
-      <NuxtLink
-        to="/login"
-        class="zr-auth-link"
-      >
-        返回登录
-      </NuxtLink>
+      </RButton>
     </form>
-  </AuxlineAuthPanel>
+    <NuxtLink to="/login" class="text-link w-fit text-sm">
+      返回登录
+    </NuxtLink>
+  </AppAuthPanel>
 </template>

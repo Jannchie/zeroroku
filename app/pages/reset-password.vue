@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { RButton } from '@roku-ui/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
+
+definePageMeta({ layout: 'bare' })
 
 useSeoMeta({
   title: '重置密码',
@@ -117,57 +120,17 @@ async function submitResetPassword(): Promise<void> {
 </script>
 
 <template>
-  <AuxlineAuthPanel title="重置密码">
-    <form
-      class="zr-auth-form"
-      @submit.prevent="submitResetPassword"
-    >
-      <p class="zr-auth-hint">
-        重置后其他设备上的登录将失效。
-      </p>
-      <label class="zr-field">
-        新密码
-        <input
-          v-model="newPassword"
-          type="password"
-          autocomplete="new-password"
-          :disabled="Boolean(tokenErrorMessage) || isSubmitting"
-          class="zr-input w-full"
-          @input="onPasswordInput"
-        >
-      </label>
-      <label class="zr-field">
-        确认新密码
-        <input
-          v-model="confirmPassword"
-          type="password"
-          autocomplete="new-password"
-          :disabled="Boolean(tokenErrorMessage) || isSubmitting"
-          class="zr-input w-full"
-          @input="onPasswordInput"
-        >
-      </label>
-      <AuxlineBtn
-        type="submit"
-        variant="contrast"
-        size="lg"
-        :loading="isSubmitting"
-        :disabled="!canSubmit"
-      >
+  <AppAuthPanel title="重置密码" subtitle="重置后，其他设备上的登录会失效。">
+    <form class="auth-form" @submit.prevent="submitResetPassword" @input="onPasswordInput">
+      <AppFormField v-model="newPassword" label="新密码" type="password" autocomplete="new-password" hint="至少 8 位" :disabled="Boolean(tokenErrorMessage) || isSubmitting" />
+      <AppFormField v-model="confirmPassword" label="确认新密码" type="password" autocomplete="new-password" :disabled="Boolean(tokenErrorMessage) || isSubmitting" />
+      <AppFormMessage :error="errorMessage" :success="successMessage" />
+      <RButton type="submit" size="lg" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
         重置密码
-      </AuxlineBtn>
-      <p v-if="errorMessage" class="zr-auth-error">
-        {{ errorMessage }}
-      </p>
-      <p v-else-if="successMessage" class="zr-auth-ok">
-        {{ successMessage }}
-      </p>
-      <NuxtLink
-        to="/forgot-password"
-        class="zr-auth-link"
-      >
-        重新发送邮件
-      </NuxtLink>
+      </RButton>
     </form>
-  </AuxlineAuthPanel>
+    <NuxtLink to="/forgot-password" class="text-link w-fit text-sm">
+      重新发送邮件
+    </NuxtLink>
+  </AppAuthPanel>
 </template>

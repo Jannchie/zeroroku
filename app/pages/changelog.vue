@@ -89,17 +89,6 @@ function parseChangelog(source: string): ParseResult {
   }
 }
 
-// 条目类型标签的颜色：新增用强调色，修复用绿色，其余中性
-function entryTagClass(type: string): string {
-  if (type === '新增') {
-    return 'zr-tag--accent'
-  }
-  if (type === '修复') {
-    return 'zr-tag--success'
-  }
-  return ''
-}
-
 const parseResult = computed(() => parseChangelog(data.value ?? ''))
 const changelogItems = computed(() => parseResult.value.items)
 const hasEntries = computed(() => changelogItems.value.length > 0)
@@ -107,77 +96,34 @@ const parseFailed = computed(() => parseResult.value.error)
 </script>
 
 <template>
-  <section class="zr-page zr-page--narrow">
-    <AuxlinePageHeader
-      title="更新日志"
-    />
-    <div v-if="pending" class="zr-panel" aria-hidden="true">
-      <div v-for="index in 4" :key="index" class="zr-changelog-item">
-        <div class="flex flex-col gap-2">
-          <span class="zr-skel h-4 w-14 rounded" />
-          <span class="zr-skel h-3 w-20 rounded" />
-        </div>
-        <div class="flex flex-col gap-2">
-          <span class="zr-skel h-4 w-48 max-w-full rounded" />
-          <span class="zr-skel h-3 w-full rounded" />
-          <span class="zr-skel h-3 w-3/4 rounded" />
-        </div>
+  <AppPage title="更新日志" reading>
+    <div v-if="pending" class="grid gap-8" aria-hidden="true">
+      <div v-for="index in 4" :key="index" class="grid gap-3">
+        <span class="skeleton h-3.5 w-40" />
+        <span class="skeleton h-3 w-full" />
+        <span class="skeleton h-3 w-3/4" />
       </div>
     </div>
-    <div v-else-if="error" class="zr-panel">
-      <AuxlineEmpty tone="error" title="更新日志加载失败">
-        <AuxlineBtn size="sm" variant="outline" @click="refresh()">
-          重试
-        </AuxlineBtn>
-      </AuxlineEmpty>
-    </div>
-    <div v-else-if="parseFailed" class="zr-panel">
-      <AuxlineEmpty tone="error" title="更新日志解析失败" description="日志文件格式有误" />
-    </div>
-    <div v-else-if="!hasEntries" class="zr-panel">
-      <AuxlineEmpty icon="i-heroicons-clock" title="暂无更新" />
-    </div>
-    <!-- 每个版本一行：左边版本号与日期，右边条目；条目类型是一枚小标签 -->
-    <div v-else class="zr-panel">
-      <section
-        v-for="(item, itemIndex) in changelogItems"
-        :key="`${item.date}-${item.version}`"
-        class="zr-changelog-item"
-      >
-        <div class="flex flex-row items-baseline gap-3 sm:flex-col sm:gap-0.5">
-          <span v-if="item.version" class="flex items-center gap-2 text-sm font-semibold">
-            v{{ item.version }}
-            <span v-if="itemIndex === 0" class="zr-tag zr-tag--accent">最新</span>
-          </span>
-          <span class="text-xs text-[var(--auxline-fg-muted)]">{{ item.date || '未注明日期' }}</span>
+    <AppEmptyState v-else-if="error || parseFailed" failed title="更新日志加载失败" @retry="refresh()" />
+    <AppEmptyState v-else-if="!hasEntries" icon="i-jannchie-history" title="暂无更新" />
+    <template v-else>
+      <section v-for="item in changelogItems" :key="`${item.date}-${item.version}`" class="section">
+        <div class="mb-2 flex items-baseline gap-3">
+          <h2 v-if="item.version" class="section-title num">
+            {{ item.version }}
+          </h2>
+          <span class="num text-xs text-text-3">{{ item.date }}</span>
         </div>
-        <div class="flex min-w-0 flex-col gap-2.5">
-          <p v-if="item.summary" class="text-sm font-medium">
-            {{ item.summary }}
-          </p>
-          <ul v-if="item.entries.length > 0" class="m-0 flex list-none flex-col gap-2 p-0">
-            <li
-              v-for="(entry, index) in item.entries"
-              :key="`${item.date}-${item.version}-${index}`"
-              class="flex items-start gap-2.5 text-[13px] leading-relaxed text-[var(--auxline-fg-2)]"
-            >
-              <span class="zr-tag mt-0.5" :class="entryTagClass(entry.type)">{{ entry.type }}</span>
-              <span class="min-w-0 flex-1">{{ entry.text }}</span>
-            </li>
-          </ul>
-          <p v-else class="text-xs text-[var(--auxline-fg-muted)]">
-            暂无记录
-          </p>
-        </div>
+        <p v-if="item.summary" class="m-0 mb-2">
+          {{ item.summary }}
+        </p>
+        <ul class="m-0 grid list-none gap-2 p-0">
+          <li v-for="(entry, index) in item.entries" :key="index" class="flex gap-3 text-text-2">
+            <span class="w-8 shrink-0 text-text-3">{{ entry.type }}</span>
+            <span class="min-w-0 flex-1">{{ entry.text }}</span>
+          </li>
+        </ul>
       </section>
-    </div>
-  </section>
+    </template>
+  </AppPage>
 </template>
-
-<style>
-.zr-changelog-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px var(--zr-pad); border-bottom: 1px solid var(--auxline-line); }
-.zr-changelog-item:last-child { border-bottom: 0; }
-@media (min-width: 640px) {
-  .zr-changelog-item { grid-template-columns: 120px minmax(0, 1fr); gap: 24px; }
-}
-</style>

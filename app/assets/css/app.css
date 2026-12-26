@@ -1,0 +1,27 @@
+/* 本站自己的样式：只放 @roku-ui/vue 没有的东西，颜色和圆角一律用它的 token */
+
+:root {
+  /* 页面内容的最大宽度：面板随窗口变宽，内容不跟着拉长 */
+  --page-max: 72rem;
+  --page-gutter: max(var(--page-pad), calc((100% - var(--page-max)) / 2));
+}
+
+/* 标题、工具栏、正文、页脚共用同一条左右边 */
+.app-page > :is(.page-top, .page-body, .app-footer) { padding-inline: var(--page-gutter); }
+.app-page > .page-top > :is(.page-header, .page-toolbar) { padding-inline: 0; }
+/* 阅读宽度的页面：标题仍和其他页面对齐，只收窄正文 */
+.app-page--reading > .page-body > .app-content { max-width: var(--page-narrow); }
+
+/* 页面里的多列布局按内容区的宽度变，不看窗口：侧栏和评论栏的开合都会改变它 */
+.app-content { container: content / inline-size; }
+
+/* 品牌标随主题换色 */
+.brand-dark { display: none; }
+:root[data-scheme='dark'] .brand-light { display: none; }
+:root[data-scheme='dark'] .brand-dark { display: block; }
+
+/* 整行可点，行里另外的链接（直播间）叠在它上面 */
+.row-link { text-decoration: none; }
+.row-link::after { position: absolute; inset: 0; border-radius: var(--radius-md); content: ''; }
+.row-link:focus-visible { outline: none; }
+.row-link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }

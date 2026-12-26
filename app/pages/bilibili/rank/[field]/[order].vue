@@ -7,11 +7,8 @@ type RankOrder = 'asc' | 'desc'
 
 interface RankConfig {
   title: string
-  valueLabel: string
-  valueKey: string
   apiUrl: string
-  showSign?: boolean
-  showTrendMeta?: boolean
+  trend?: boolean
 }
 
 const route = useRoute()
@@ -35,9 +32,7 @@ const order = computed<RankOrder>(() => {
 const config = computed<RankConfig | null>(() => {
   if (field.value === 'fans') {
     return {
-      title: '粉丝总数排行榜',
-      valueLabel: '粉丝',
-      valueKey: 'fans',
+      title: '粉丝总榜',
       apiUrl: '/api/bilibili/fans-ranking',
     }
   }
@@ -45,24 +40,18 @@ const config = computed<RankConfig | null>(() => {
   if (field.value === 'rate7') {
     const isDesc = order.value === 'desc'
     return {
-      title: isDesc ? '7日涨粉榜' : '7日掉粉榜',
-      valueLabel: isDesc ? '7日涨粉' : '7日掉粉',
-      valueKey: 'delta',
+      title: isDesc ? '7 日涨粉榜' : '7 日掉粉榜',
       apiUrl: `/api/bilibili/fans-trend?period=7&direction=${isDesc ? 'up' : 'down'}`,
-      showSign: isDesc,
-      showTrendMeta: true,
+      trend: true,
     }
   }
 
   if (field.value === 'rate1') {
     const isDesc = order.value === 'desc'
     return {
-      title: isDesc ? '1日涨粉榜' : '1日掉粉榜',
-      valueLabel: isDesc ? '1日涨粉' : '1日掉粉',
-      valueKey: 'delta',
+      title: isDesc ? '1 日涨粉榜' : '1 日掉粉榜',
       apiUrl: `/api/bilibili/fans-trend?period=1&direction=${isDesc ? 'up' : 'down'}`,
-      showSign: isDesc,
-      showTrendMeta: true,
+      trend: true,
     }
   }
 
@@ -82,7 +71,7 @@ const pageDescription = computed(() => {
   if (!current) {
     return '查看 Bilibili UP 主粉丝与涨跌趋势排行榜。'
   }
-  if (current.showTrendMeta) {
+  if (current.trend) {
     return `${current.title}，按涨粉或掉粉趋势统计的 Bilibili UP 主排行，展示变化幅度与排名。`
   }
   return `${current.title}，按 Bilibili UP 主粉丝总数排序，展示头部账号排名。`
@@ -107,13 +96,5 @@ watch(
 </script>
 
 <template>
-  <BilibiliFansRankingTable
-    v-if="config"
-    :title="config.title"
-    :value-label="config.valueLabel"
-    :value-key="config.valueKey"
-    :api-url="config.apiUrl"
-    :show-sign="config.showSign"
-    :show-trend-meta="config.showTrendMeta"
-  />
+  <BilibiliFansRanking v-if="config" :title="config.title" :api-url="config.apiUrl" :trend="config.trend" />
 </template>

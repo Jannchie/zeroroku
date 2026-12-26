@@ -12,19 +12,24 @@ export default defineNuxtConfig({
   },
   modules: [
     '@nuxt/image',
-    '@nuxt/icon',
-    '@nuxt/fonts',
     '@nuxtjs/seo',
     'nuxt-gtag',
     '@unocss/nuxt',
   ],
-  // 设计 token 与通用部件：先变量，后样式
+  // Roku UI 的加载顺序有要求（见 @roku-ui/vue/docs/setup.md）：重置 → 部件类 → UnoCSS → token → 本站自己的样式。
+  // UnoCSS 由下面的 virtual:uno.css 指定位置，@unocss/nuxt 不再自动插入
   css: [
-    '~/assets/css/tokens.css',
-    '~/assets/css/base.css',
-    // 有序抖动的溶解图案（首页舞台、榜单数值条用来代替渐变）
+    '@roku-ui/vue/reset.css',
+    '@roku-ui/vue/components.css',
+    'virtual:uno.css',
+    '@roku-ui/vue/tokens.css',
+    '~/assets/css/app.css',
+    // 有序抖动的溶解图案：首页看板娘的底边和日志流用它代替渐变
     '~/assets/css/dither-patterns.css',
   ],
+  unocss: {
+    autoImport: false,
+  },
   gtag: {
     id: 'G-BKT69PTJLE',
   },
@@ -41,6 +46,8 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
+      htmlAttrs: { lang: 'zh-CN' },
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       title: 'ZeroRoku · 06数据观测站',
       titleTemplate: '%s | ZeroRoku · 06数据观测站',
       link: [

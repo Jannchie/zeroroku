@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type uPlot from 'uplot'
+import { useScheme } from '@roku-ui/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { formatDateTimeFromUnixSeconds } from '~~/lib/formatDateTime'
 import 'uplot/dist/uPlot.min.css'
@@ -40,19 +41,12 @@ let resizeObserver: ResizeObserver | null = null
 
 function readPalette(target: HTMLElement) {
   const styles = getComputedStyle(target)
-  const line = styles.getPropertyValue('--auxline-line').trim() || '#e6e6e6'
-  const fg = styles.getPropertyValue('--auxline-fg').trim() || '#111111'
-  const fgMuted = styles.getPropertyValue('--auxline-fg-muted').trim() || '#666666'
-  const bg = styles.getPropertyValue('--auxline-bg').trim() || '#ffffff'
-  const accent = styles.getPropertyValue('--zr-accent').trim() || fg
-  const accentSoft = styles.getPropertyValue('--zr-accent-soft').trim() || 'transparent'
+  const token = (name: string) => styles.getPropertyValue(name).trim()
   return {
-    line,
-    fg,
-    fgMuted,
-    bg,
-    accent,
-    accentSoft,
+    grid: token('--chart-grid'),
+    axis: token('--text-3'),
+    line: token('--chart-1'),
+    surface: token('--surface'),
   }
 }
 
@@ -84,7 +78,7 @@ const seriesData = computed<SeriesData | null>(() => {
 })
 
 const hasData = computed(() => (seriesData.value?.[0].length ?? 0) > 0)
-const { activeScheme } = useColorScheme()
+const { scheme } = useScheme()
 
 function pad2(value: number): string {
   return value.toString().padStart(2, '0')
@@ -92,9 +86,8 @@ function pad2(value: number): string {
 
 // 横轴刻度：跨度超过一年显示「年-月」，否则「月-日」
 function formatAxisDates(splits: number[]): string[] {
-  const first = splits[0] ?? 0
-  const last = splits.at(-1) ?? first
-  const longRange = last - first > 366 * 86_400
+  const times = seriesData.value?.[0] ?? []
+  const longRange = (times.at(-1) ?? 0) - (times[0] ?? 0) > 366 * 86_400
   return splits.map((value) => {
     const date = new Date(value * 1000)
     return longRange
@@ -131,7 +124,7 @@ function buildOptions(
   pathBuilder?: uPlot.Series.PathBuilder,
 ): uPlot.Options {
   const axisBase = {
-    stroke: palette.fgMuted,
+    stroke: palette.axis,
     font: axisFont,
     ticks: { show: false },
     border: { show: false },
@@ -140,7 +133,7 @@ function buildOptions(
   return {
     width,
     height,
-    class: 'auxline-uplot',
+    class: 'fans-chart',
     pxAlign: false,
     padding: [12, 0, 0, 0] as [number, number, number, number],
     scales: {
@@ -163,7 +156,7 @@ function buildOptions(
         size: 56,
         gap: 8,
         space: 44,
-        grid: { show: true, stroke: palette.line, width: 1 },
+        grid: { show: true, stroke: palette.grid, width: 1 },
         values: (_: uPlot, splits: number[]) => splits.map(value => compactFormatter.format(value)),
       },
     ],
@@ -171,8 +164,8 @@ function buildOptions(
       {},
       {
         label: '粉丝总数',
-        stroke: palette.accent,
-        fill: palette.accentSoft,
+        stroke: palette.line,
+        fill: `color-mix(in srgb, ${palette.line} 10%, transparent)`,
         width: 2,
         cap: 'round' as CanvasLineCap,
         pxAlign: false,
@@ -190,8 +183,8 @@ function buildOptions(
       points: {
         size: 9,
         width: 2,
-        stroke: palette.accent,
-        fill: palette.bg,
+        stroke: palette.line,
+        fill: palette.surface,
       },
     },
     hooks: {
@@ -281,7 +274,7 @@ watch([seriesData, () => props.height, () => props.loading], () => {
   void renderPlot()
 })
 
-watch(activeScheme, () => {
+watch(scheme, () => {
   if (!import.meta.client) {
     return
   }
@@ -300,44 +293,24 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="relative w-full" :style="{ height: `${props.height}px` }">
-    <div ref="container" class="h-full w-full" />
-    <div
-      v-if="hover"
-      class="zr-chart-tip"
-      :style="{ left: `${hover.left}px` }"
-      aria-hidden="true"
-    >
-      <span class="text-[var(--auxline-fg-muted)]">{{ hover.time }}</span>
-      <span class="font-semibold">{{ hover.fans }}</span>
+    <div ref="container" class="h-full w-full" role="img" aria-label="粉丝数折线图，数值见下方明细表" />
+    <div v-if="hover" class="fans-chart__tip num" :style="{ left: `${hover.left}px` }" aria-hidden="true">
+      <span class="text-text-3">{{ hover.time }}</span>
+      <span class="font-medium">{{ hover.fans }}</span>
     </div>
-    <div v-if="props.loading" class="zr-skel absolute inset-0 rounded-lg" aria-hidden="true" />
-    <div
-      v-else-if="!hasData"
-      class="absolute inset-0 flex items-center justify-center rounded-lg bg-[var(--auxline-bg-emphasis)]"
-    >
-      <AuxlineEmpty compact icon="i-heroicons-chart-bar" title="暂无数据" />
-    </div>
+    <div v-if="props.loading" class="skeleton absolute inset-0 h-full" aria-hidden="true" />
   </div>
 </template>
 
 <style>
-.auxline-uplot {
-  font-family: var(--zr-font-sans);
-  line-height: 1.2;
-  width: 100%;
-  max-width: 100%;
-  color: var(--auxline-fg);
-  background: transparent;
-}
-.auxline-uplot .u-wrap { width: 100%; }
-.auxline-uplot .u-cursor-x { border-right: 1px solid var(--auxline-line-strong); }
-.auxline-uplot .u-cursor-pt { box-shadow: var(--zr-shadow-xs); }
+.fans-chart { width: 100%; max-width: 100%; font-family: inherit; line-height: 1.2; }
+.fans-chart .u-wrap { width: 100%; }
+.fans-chart .u-cursor-x { border-right: 1px solid var(--line-2); }
 
 /* 光标处的数值提示：贴在图表顶部，水平位置跟着光标 */
-.zr-chart-tip {
-  position: absolute; top: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1px;
-  padding: 4px 10px; border: 1px solid var(--auxline-line-strong); border-radius: var(--zr-radius);
-  background: var(--auxline-bg); box-shadow: var(--zr-shadow-pop); font-size: 12px; line-height: 1.35; white-space: nowrap;
-  transform: translateX(-50%); pointer-events: none;
+.fans-chart__tip {
+  position: absolute; top: 0; z-index: 3; display: flex; flex-direction: column; align-items: center;
+  padding: 0.25rem 0.625rem; border-radius: var(--radius-md); background: var(--surface-3, var(--surface)); box-shadow: var(--shadow-pop);
+  font-size: 0.75rem; white-space: nowrap; transform: translateX(-50%); pointer-events: none;
 }
 </style>
