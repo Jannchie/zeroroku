@@ -25,6 +25,7 @@ interface VisitTopRow extends Record<string, unknown> {
 
 const VISIT_DAYS = 30
 const VISIT_LIMIT = 16
+const CACHE_TTL_MS = 10 * 60_000
 
 function parseNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined) {
@@ -50,7 +51,7 @@ function getTableIdentifier(table: AnyPgTable) {
   return sql`${sql.identifier(schemaName)}.${sql.identifier(config.name)}`
 }
 
-export default defineEventHandler(async (): Promise<VisitTopResponse> => {
+async function loadVisitTop(): Promise<VisitTopResponse> {
   const visitsTable = getTableIdentifier(authorVisitRecords)
   const infoTable = getTableIdentifier(authorInfoMaster)
   const since = new Date(Date.now() - VISIT_DAYS * 24 * 60 * 60 * 1000)
@@ -83,4 +84,8 @@ export default defineEventHandler(async (): Promise<VisitTopResponse> => {
   }))
 
   return { items }
-})
+}
+
+const getVisitTop = createSwrCache(CACHE_TTL_MS, loadVisitTop)
+
+export default defineEventHandler((): Promise<VisitTopResponse> => getVisitTop('all'))

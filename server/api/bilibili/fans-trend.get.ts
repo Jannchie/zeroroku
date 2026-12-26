@@ -32,9 +32,6 @@ type TrendPeriod = '1' | '7'
 const CACHE_TTL_MS = 60_000
 const RANKING_LIMIT = 50
 
-const cachedResults = new Map<string, { data: FansTrendResponse, expiresAt: number }>()
-const inFlight = new Map<string, Promise<FansTrendResponse>>()
-
 function parseNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined) {
     return 0
@@ -94,18 +91,6 @@ function normalizeDirection(value: unknown): TrendDirection {
   return 'up'
 }
 
-function getCachedResult(key: string): FansTrendResponse | null {
-  const cached = cachedResults.get(key)
-  if (!cached) {
-    return null
-  }
-  if (Date.now() >= cached.expiresAt) {
-    cachedResults.delete(key)
-    return null
-  }
-  return cached.data
-}
-
 async function loadTrend(period: TrendPeriod, direction: TrendDirection): Promise<FansTrendResponse> {
   const metricColumn = period === '7'
     ? sql`${sql.identifier('f')}.${sql.identifier('rate7')}`
@@ -158,34 +143,12 @@ async function loadTrend(period: TrendPeriod, direction: TrendDirection): Promis
   return { items }
 }
 
-export default defineEventHandler(async (event): Promise<FansTrendResponse> => {
+const getTrend = createSwrCache(CACHE_TTL_MS, (key) => {
+  const [period, direction] = key.split('-') as [TrendPeriod, TrendDirection]
+  return loadTrend(period, direction)
+})
+
+export default defineEventHandler((event): Promise<FansTrendResponse> => {
   const query = getQuery(event)
-  const period = normalizePeriod(query.period)
-  const direction = normalizeDirection(query.direction)
-  const cacheKey = `${period}-${direction}`
-
-  const cached = getCachedResult(cacheKey)
-  if (cached) {
-    return cached
-  }
-
-  const existing = inFlight.get(cacheKey)
-  if (existing) {
-    return existing
-  }
-
-  const promise = loadTrend(period, direction)
-  inFlight.set(cacheKey, promise)
-
-  try {
-    const result = await promise
-    cachedResults.set(cacheKey, {
-      data: result,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    })
-    return result
-  }
-  finally {
-    inFlight.delete(cacheKey)
-  }
+  return getTrend(`${normalizePeriod(query.period)}-${normalizeDirection(query.direction)}`)
 })

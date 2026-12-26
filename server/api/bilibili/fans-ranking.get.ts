@@ -26,20 +26,6 @@ interface FansRankingRow extends Record<string, unknown> {
 const CACHE_TTL_MS = 60_000
 const RANKING_LIMIT = 50
 
-let cachedRanking: FansRankingResponse | null = null
-let cacheExpiresAt = 0
-let inFlight: Promise<FansRankingResponse> | null = null
-
-function getCachedRanking(): FansRankingResponse | null {
-  if (!cachedRanking) {
-    return null
-  }
-  if (Date.now() >= cacheExpiresAt) {
-    return null
-  }
-  return cachedRanking
-}
-
 function parseNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined) {
     return 0
@@ -98,23 +84,6 @@ async function loadRanking(): Promise<FansRankingResponse> {
   return { items }
 }
 
-export default defineEventHandler(async (): Promise<FansRankingResponse> => {
-  const cached = getCachedRanking()
-  if (cached) {
-    return cached
-  }
+const getRanking = createSwrCache(CACHE_TTL_MS, loadRanking)
 
-  if (!inFlight) {
-    inFlight = loadRanking()
-  }
-
-  try {
-    const ranking = await inFlight
-    cachedRanking = ranking
-    cacheExpiresAt = Date.now() + CACHE_TTL_MS
-    return ranking
-  }
-  finally {
-    inFlight = null
-  }
-})
+export default defineEventHandler((): Promise<FansRankingResponse> => getRanking('all'))

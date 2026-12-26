@@ -42,9 +42,6 @@ const ALLOWED_WINDOW_MINUTES = [60, 360, 1440, MAX_WINDOW_MINUTES] as const
 const RANK_LIMIT = 50
 const CACHE_TTL_MS = 5 * 60_000
 
-const cachedResults = new Map<number, { data: LiveRankResponse, expiresAt: number }>()
-const inFlight = new Map<number, Promise<LiveRankResponse>>()
-
 function parseNumber(value: string | number | null | undefined): number {
   if (value === null || value === undefined) {
     return 0
@@ -101,18 +98,6 @@ function normalizeMinutes(value: unknown): number {
   }
   // 取不小于请求值的最小允许窗口；超出上限时取最大窗口
   return ALLOWED_WINDOW_MINUTES.find(allowed => allowed >= parsed) ?? MAX_WINDOW_MINUTES
-}
-
-function getCachedResult(minutes: number): LiveRankResponse | null {
-  const cached = cachedResults.get(minutes)
-  if (!cached) {
-    return null
-  }
-  if (Date.now() >= cached.expiresAt) {
-    cachedResults.delete(minutes)
-    return null
-  }
-  return cached.data
 }
 
 // 采集端 2026-10 起改写 live_paid_event_aggregations（按 bucket_start 分桶，金额单位为元，
@@ -187,32 +172,8 @@ async function loadRanking(windowMinutes: number): Promise<LiveRankResponse> {
   }
 }
 
-export default defineEventHandler(async (event): Promise<LiveRankResponse> => {
-  const query = getQuery(event)
-  const minutes = normalizeMinutes(query.minutes)
+const getRanking = createSwrCache(CACHE_TTL_MS, key => loadRanking(Number(key)))
 
-  const cached = getCachedResult(minutes)
-  if (cached) {
-    return cached
-  }
-
-  const existing = inFlight.get(minutes)
-  if (existing) {
-    return existing
-  }
-
-  const promise = loadRanking(minutes)
-  inFlight.set(minutes, promise)
-
-  try {
-    const result = await promise
-    cachedResults.set(minutes, {
-      data: result,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    })
-    return result
-  }
-  finally {
-    inFlight.delete(minutes)
-  }
+export default defineEventHandler((event): Promise<LiveRankResponse> => {
+  return getRanking(String(normalizeMinutes(getQuery(event).minutes)))
 })
