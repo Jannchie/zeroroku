@@ -61,7 +61,6 @@ export const extraPages: NavItem[] = [
   { label: '邮箱验证', to: '/verify-email', icon: 'i-jannchie-mail' },
   { label: '服务条款', to: '/terms', icon: 'i-jannchie-file-text', keywords: '条款 协议' },
   { label: '隐私政策', to: '/privacy', icon: 'i-jannchie-shield-check', keywords: '隐私' },
-  { label: '退款政策', to: '/refund', icon: 'i-jannchie-banknote', keywords: '退款' },
 ]
 
 export function isNavItemActive(item: NavItem, path: string): boolean {

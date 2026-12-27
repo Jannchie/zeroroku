@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 服务条款、隐私政策、退款政策共用的排版：标题 + 更新日期 + 阅读宽度的正文，三份之间用标签切换
+// 服务条款、隐私政策共用的排版：标题 + 更新日期 + 阅读宽度的正文，两份之间用标签切换
 defineProps<{
   title: string
   updatedAt: string
@@ -8,7 +8,6 @@ defineProps<{
 const policyLinks = [
   { label: '服务条款', to: '/terms' },
   { label: '隐私政策', to: '/privacy' },
-  { label: '退款政策', to: '/refund' },
 ]
 </script>
 

@@ -66,6 +66,10 @@ export default defineNuxtConfig({
       ],
     },
   },
+  routeRules: {
+    // 退款政策已撤下，旧链接转到服务条款
+    '/refund': { redirect: { to: '/terms', statusCode: 301 } },
+  },
   nitro: {
     prerender: {
       crawlLinks: false,

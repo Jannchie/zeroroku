@@ -5,7 +5,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalArticle title="隐私政策" updated-at="2026-11-28">
+  <LegalArticle title="隐私政策" updated-at="2026-12-27">
     <p>
       本政策说明 ZeroRoku（zeroroku.com，以下简称「本站」）在你使用时会收集哪些信息、如何使用和保护这些信息，以及你拥有的权利。
       本站由个人开发者 Jannchie（见齐）以 Jannchie Studio 的名义运营，是这些信息的处理者。
@@ -28,7 +28,6 @@ useSeoMeta({
     <p><strong>来自第三方的信息</strong></p>
     <ul>
       <li>赞助记录：通过爱发电等平台赞助时，我们会收到该平台提供的订单号、赞助者昵称、金额和时间，并在<NuxtLink to="/sponsors">赞助者</NuxtLink>页面公开展示昵称和金额。</li>
-      <li>付费订单：通过 Dodo Payments 购买付费服务时，我们会收到订单号、商品、金额、邮箱和支付状态，用于为你开通服务。银行卡等支付信息只由 Dodo Payments 处理，本站不接触也不保存。</li>
     </ul>
 
     <h2>2. 关于哔哩哔哩公开数据</h2>
@@ -39,7 +38,7 @@ useSeoMeta({
 
     <h2>3. 我们如何使用这些信息</h2>
     <ul>
-      <li>提供本站功能：登录、评论、积分、观测、付费服务开通等；</li>
+      <li>提供本站功能：登录、评论、积分、观测等；</li>
       <li>发送必要的邮件：邮箱验证、找回密码等账户相关通知；</li>
       <li>保障安全：限流、识别和阻止滥用与攻击；</li>
       <li>统计与改进：了解哪些页面和功能被使用，改进本站。</li>
@@ -58,7 +57,6 @@ useSeoMeta({
       <li>GitHub：GitHub 登录；</li>
       <li>Amazon Web Services（Amazon SES）：发送验证与找回密码邮件；</li>
       <li>Google：访问统计（Google Analytics）；</li>
-      <li>Dodo Payments：付费服务的支付、开票与税务处理；</li>
       <li>爱发电、AZZ 等赞助平台：处理赞助付款。</li>
     </ul>
     <p>除此之外，只有在法律要求时，我们才会向有关部门提供信息。</p>
@@ -67,7 +65,7 @@ useSeoMeta({
     <ul>
       <li>账户信息在你的账户存续期间保存；注销后，我们会删除或匿名化账户信息，法律要求保留的除外。</li>
       <li>登录会话在过期或退出后失效；安全日志和访问记录只在统计和防滥用所需的时间内保存。</li>
-      <li>订单记录会按照税务和会计法规的要求保存。</li>
+      <li>赞助订单记录会按照税务和会计法规的要求保存。</li>
     </ul>
 
     <h2>7. 你的权利</h2>

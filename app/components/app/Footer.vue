@@ -6,7 +6,6 @@ const links = [
   { label: '积分规则', to: '/credits' },
   { label: '服务条款', to: '/terms' },
   { label: '隐私政策', to: '/privacy' },
-  { label: '退款政策', to: '/refund' },
 ]
 const year = new Date().getFullYear()
 </script>
