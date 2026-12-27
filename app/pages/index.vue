@@ -16,6 +16,15 @@ useSeoMeta({
   title: '首页',
 })
 
+// 看板娘和页面自己的脚本同时下载，不等水合完再开始；优先级压低，不和它们抢
+const kasane = import.meta.client ? import('@jannchie/kasane') : null
+kasane?.catch(() => {}) // 失败在 onMounted 里处理
+useHead({
+  link: ['model.json', 'keyforms.json'].map(file => ({
+    rel: 'preload', as: 'fetch', href: `${modelPath}/${file}`, crossorigin: 'anonymous', fetchpriority: 'low',
+  })),
+})
+
 let mounted: Mounted | null = null
 let fadeTimer: ReturnType<typeof setTimeout> | null = null
 let logSource: EventSource | null = null
@@ -226,7 +235,7 @@ onMounted(async () => {
   }
 
   try {
-    const { mount } = await import('@jannchie/kasane')
+    const { mount } = await kasane!
     if (disposal.signal.aborted) {
       return
     }
