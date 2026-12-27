@@ -12,8 +12,8 @@ importers:
         specifier: ^3.1016.0
         version: 3.1016.0
       '@jannchie/kasane':
-        specifier: file:vendor/jannchie-kasane-0.1.5.tgz
-        version: file:vendor/jannchie-kasane-0.1.5.tgz(pixi.js@8.17.1)
+        specifier: file:vendor/jannchie-kasane-0.1.6.tgz
+        version: file:vendor/jannchie-kasane-0.1.6.tgz(pixi.js@8.17.1)
       '@nuxt/image':
         specifier: 2.0.0
         version: 2.0.0(db0@0.3.4(drizzle-orm@0.45.1(@opentelemetry/api@1.9.0)(@types/pg@8.20.0)(kysely@0.28.14)(pg@8.20.0)))(ioredis@5.10.1)(magicast@0.5.2)
@@ -1140,9 +1140,9 @@ packages:
     resolution: {integrity: sha512-6W2ccZhCMZDblGLCZdQwVx7G18bNZEVMko2nRc55blhoIW8BKuLdbTZkRr52spCJ/5dOro++4on9r9iuGrI5ew==}
     engines: {node: '>=18.20'}
 
-  '@jannchie/kasane@file:vendor/jannchie-kasane-0.1.5.tgz':
-    resolution: {integrity: sha512-5UGNqHOTzjqlA8Y8DPGjMkp2PYs2/2sjhUoKQPvRKDhUuHFOR+2iGM9riPUx7vN91hiwWG+DU4iyRb6Kb34Fxw==, tarball: file:vendor/jannchie-kasane-0.1.5.tgz}
-    version: 0.1.5
+  '@jannchie/kasane@file:vendor/jannchie-kasane-0.1.6.tgz':
+    resolution: {integrity: sha512-J2rhea+cNDzw7oQ3uVKXkoiQvTgl3P/QTm0cCfdcb3FldGB8ncuZFa6vv6rh/eUK4qXR8K68B277DexIQmziQQ==, tarball: file:vendor/jannchie-kasane-0.1.6.tgz}
+    version: 0.1.6
     peerDependencies:
       pixi.js: ^8.17.0
 
@@ -6953,7 +6953,7 @@ snapshots:
 
   '@jannchie/iconify-json@0.22.0': {}
 
-  '@jannchie/kasane@file:vendor/jannchie-kasane-0.1.5.tgz(pixi.js@8.17.1)':
+  '@jannchie/kasane@file:vendor/jannchie-kasane-0.1.6.tgz(pixi.js@8.17.1)':
     dependencies:
       pixi.js: 8.17.1
 
