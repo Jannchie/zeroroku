@@ -1,68 +1,34 @@
 <script setup lang="ts">
+import type { Layout, Mounted } from '@jannchie/kasane'
 import { RButton } from '@roku-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { formatDateTime } from '~~/lib/formatDateTime'
-
-type PixiModule = typeof import('pixi.js')
-interface PixiAppInit {
-  init: (options: Record<string, unknown>) => Promise<void>
-}
-type PixiRenderer = import('pixi.js').Renderer
-
-type GlobalWindow = Window & {
-  PIXI?: PixiModule
-  Live2DCubismCore?: unknown
-}
-
-interface CoreModel {
-  setParameterValueById: (parameterId: string, value: number) => void
-  getParameterValueById?: (parameterId: string) => number
-}
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const canvasVisible = ref(false)
 const logEnabled = ref(false)
 const logLines = shallowRef<{ id: number, text: string }[]>([])
-const modelPath = '/l2d/06-v2.1024/06-v2.model3.json'
+const modelPath = '/kasane/zeroroku-06'
 const logToggleLabel = computed(() => (logEnabled.value ? '关闭日志' : '开启日志'))
 
 useSeoMeta({
   title: '首页',
 })
 
-let app: import('pixi.js').Application | null = null
-let live2dModel: import('@jannchie/pixi-live2d-display/cubism4').Live2DModel | null = null
-let resizeObserver: ResizeObserver | null = null
+let mounted: Mounted | null = null
 let fadeTimer: ReturnType<typeof setTimeout> | null = null
 let logSource: EventSource | null = null
 let logFlushTimer: ReturnType<typeof setTimeout> | null = null
-let disposed = false
+const disposal = new AbortController()
 
-const cubismCoreSrc = '/vendor/live2d/live2dcubismcore.min.js'
 const canvasFadeDelay = 500
 const maxLogLines = 32
 const logFlushInterval = 60
 const logStreamUrl = '/api/logs/stream'
-let cubismCorePromise: Promise<void> | null = null
 let logBuffer: string[] = []
 let logLineId = 0
-const eyeOpenParamIds = ['ParamEyeLOpen', 'ParamEyeROpen'] as const
-const eyeClosedValue = 0
-const eyeOpenValue = 1
-const eyeTransitionDuration = 260
-let eyeOpenCurrent = eyeOpenValue
-let eyeOpenTarget = eyeOpenValue
-let eyeTransitionStart: number | null = null
-let eyeTransitionFrom = eyeOpenValue
-let eyeTransitionTo = eyeOpenValue
-let eyeHoldClosed = false
-let pendingEyeBlinkRestore = false
-let pendingEyeBlinkEnabled: boolean | null = null
-let eyeClosureHandler: (() => void) | null = null
-let eyeClosureAttached = false
-let initialAutoFocus: boolean | null = null
-let initialEyeBlinkEnabled: boolean | null = null
+const eyeTransitionSeconds = 0.26
 
 function resetLogState() {
   if (logFlushTimer) {
@@ -73,215 +39,16 @@ function resetLogState() {
   logLines.value = []
 }
 
-function getCoreModel(): CoreModel | null {
-  const internalModel = live2dModel?.internalModel
-  if (!internalModel) {
-    return null
-  }
-  const coreModel = internalModel.coreModel as CoreModel
-  if (typeof coreModel?.setParameterValueById !== 'function') {
-    return null
-  }
-  return coreModel
-}
-
-function getNow() {
-  return globalThis.performance?.now ? globalThis.performance.now() : Date.now()
-}
-
-function getEyeOpenValueFromModel() {
-  const coreModel = getCoreModel()
-  if (!coreModel || typeof coreModel.getParameterValueById !== 'function') {
-    return eyeOpenCurrent
-  }
-  const value = coreModel.getParameterValueById(eyeOpenParamIds[0])
-  if (!Number.isFinite(value)) {
-    return eyeOpenCurrent
-  }
-  return value
-}
-
-function setParameterValues(paramIds: readonly string[], value: number) {
-  const coreModel = getCoreModel()
-  if (!coreModel) {
+// 看日志时她闭上眼睛，不再跟着指针
+function applyLogState(enabled: boolean) {
+  if (!mounted) {
     return
   }
-  for (const paramId of paramIds) {
-    coreModel.setParameterValueById(paramId, value)
-  }
-}
-
-function setEyeOpenValue(value: number) {
-  setParameterValues(eyeOpenParamIds, value)
-}
-
-function startEyeTransition(target: number, fromValue?: number) {
-  const current = fromValue ?? getEyeOpenValueFromModel()
-  eyeOpenCurrent = current
-  eyeOpenTarget = target
-  eyeTransitionFrom = current
-  eyeTransitionTo = target
-  if (Math.abs(current - target) < 0.001) {
-    eyeTransitionStart = null
-    return false
-  }
-  eyeTransitionStart = getNow()
-  return true
-}
-
-function restoreEyeBlinkIfPending() {
-  if (!pendingEyeBlinkRestore || !live2dModel) {
-    return
-  }
-  live2dModel.setEyeBlinkEnabled(pendingEyeBlinkEnabled ?? true)
-  pendingEyeBlinkRestore = false
-  pendingEyeBlinkEnabled = null
-}
-
-function updateEyeOpenValue() {
-  if (eyeTransitionStart === null) {
-    eyeOpenCurrent = eyeOpenTarget
-  }
-  else {
-    const progress = Math.min(1, (getNow() - eyeTransitionStart) / eyeTransitionDuration)
-    const eased = progress * (2 - progress)
-    eyeOpenCurrent = eyeTransitionFrom + (eyeTransitionTo - eyeTransitionFrom) * eased
-    if (progress >= 1) {
-      eyeTransitionStart = null
-      eyeOpenCurrent = eyeTransitionTo
-      if (!eyeHoldClosed) {
-        restoreEyeBlinkIfPending()
-        if (!logEnabled.value) {
-          detachEyeClosure()
-        }
-      }
-    }
-  }
-  setEyeOpenValue(eyeOpenCurrent)
-}
-
-function attachEyeClosure() {
-  const internalModel = live2dModel?.internalModel
-  if (!internalModel) {
-    return
-  }
-  if (!eyeClosureHandler) {
-    eyeClosureHandler = () => {
-      if (!eyeHoldClosed && eyeTransitionStart === null) {
-        return
-      }
-      updateEyeOpenValue()
-    }
-  }
-  if (!eyeClosureAttached) {
-    internalModel.on('beforeModelUpdate', eyeClosureHandler)
-    eyeClosureAttached = true
-  }
-}
-
-function detachEyeClosure() {
-  const internalModel = live2dModel?.internalModel
-  if (!internalModel || !eyeClosureHandler || !eyeClosureAttached) {
-    return
-  }
-  internalModel.off('beforeModelUpdate', eyeClosureHandler)
-  eyeClosureAttached = false
-}
-
-function applyLogLive2DState(enabled: boolean) {
-  if (!live2dModel) {
-    return
-  }
-  if (initialAutoFocus === null) {
-    initialAutoFocus = live2dModel.automator.autoFocus
-  }
-  if (initialEyeBlinkEnabled === null) {
-    initialEyeBlinkEnabled = live2dModel.isEyeBlinkEnabled()
-  }
-
-  if (enabled) {
-    live2dModel.automator.autoFocus = false
-    live2dModel.setEyeBlinkEnabled(false)
-    live2dModel.internalModel?.focusController.focus(0, 0, false)
-    pendingEyeBlinkRestore = false
-    pendingEyeBlinkEnabled = null
-    eyeHoldClosed = true
-    startEyeTransition(eyeClosedValue)
-    attachEyeClosure()
-    return
-  }
-
-  live2dModel.automator.autoFocus = initialAutoFocus ?? true
-  const wasHoldingClosed = eyeHoldClosed
-  eyeHoldClosed = false
-  if (wasHoldingClosed) {
-    pendingEyeBlinkRestore = true
-    pendingEyeBlinkEnabled = initialEyeBlinkEnabled ?? true
-    live2dModel.setEyeBlinkEnabled(false)
-    const transitionStarted = startEyeTransition(eyeOpenValue, eyeOpenCurrent)
-    if (transitionStarted) {
-      attachEyeClosure()
-      return
-    }
-    restoreEyeBlinkIfPending()
-    detachEyeClosure()
-    return
-  }
-  live2dModel.setEyeBlinkEnabled(initialEyeBlinkEnabled ?? true)
-  detachEyeClosure()
-}
-
-async function loadCubismCore() {
-  if (globalThis.window === undefined) {
-    return
-  }
-
-  const globalWindow = globalThis as unknown as GlobalWindow
-  if (globalWindow.Live2DCubismCore) {
-    return
-  }
-
-  if (!cubismCorePromise) {
-    cubismCorePromise = new Promise((resolve, reject) => {
-      const existingScript = document.querySelector<HTMLScriptElement>(
-        `script[src="${cubismCoreSrc}"]`,
-      )
-
-      if (existingScript) {
-        if (existingScript.dataset.loaded === 'true') {
-          resolve()
-          return
-        }
-
-        existingScript.addEventListener('load', () => {
-          existingScript.dataset.loaded = 'true'
-          resolve()
-        })
-        existingScript.addEventListener('error', () => {
-          reject(new Error(`Failed to load ${cubismCoreSrc}`))
-        })
-        return
-      }
-
-      const script = document.createElement('script')
-      script.src = cubismCoreSrc
-      script.async = true
-      script.addEventListener('load', () => {
-        script.dataset.loaded = 'true'
-        resolve()
-      })
-      script.addEventListener('error', () => {
-        reject(new Error(`Failed to load ${cubismCoreSrc}`))
-      })
-      document.head.append(script)
-    })
-  }
-
-  await cubismCorePromise
-
-  if (!globalWindow.Live2DCubismCore) {
-    throw new Error('Live2DCubismCore is not available after loading the runtime.')
-  }
+  const { model } = mounted
+  model.drives.pointer = !enabled
+  model.drives.blink = !enabled
+  const eyeOpen = enabled ? 0 : 1
+  model.animate({ eyeOpenL: eyeOpen, eyeOpenR: eyeOpen }, eyeTransitionSeconds)
 }
 
 function formatTimestamp(value: string) {
@@ -402,11 +169,9 @@ watch(logEnabled, (enabled) => {
     disconnectLogStream()
     resetLogState()
   }
-  applyLogLive2DState(enabled)
+  applyLogState(enabled)
 })
 
-// 立绘在模型画布（1200 × 2000）里实际占的范围，按比例记。模型只画到膝盖，底边是一刀切的
-const figureBox = { left: 0.12, right: 0.88, top: 0.055, bottom: 0.875 } as const
 // 矮而宽的舞台（窄屏的页眉）只露上半身，高的舞台放下整个立绘
 const bustAspect = 1.2
 const figureHeadroom = 0.04
@@ -414,42 +179,31 @@ const figureHeadroom = 0.04
 // 图案按整像素画、不能随意拉伸，所以按立绘大小挑最接近的一档
 const fadeLengths = [32, 48, 64, 80, 96, 128, 160, 192] as const
 
-function fitModel() {
+const fitModel: Layout = (model, { width, height }) => {
   const container = containerRef.value
-  if (!app || !app.renderer || !live2dModel || !container) {
+  if (!container) {
     return
   }
 
-  const { width, height } = app.screen
-  if (width === 0 || height === 0) {
-    return
-  }
-
-  const bounds = live2dModel.getLocalBounds()
-  if (bounds.width === 0 || bounds.height === 0) {
-    return
-  }
-
-  const figureWidth = bounds.width * (figureBox.right - figureBox.left)
-  const figureHeight = bounds.height * (figureBox.bottom - figureBox.top)
-  const centerX = bounds.x + bounds.width * (figureBox.left + figureBox.right) / 2
+  const { x, y, width: figureWidth, height: figureHeight } = model.figure
+  const centerX = x + figureWidth / 2
   const isBust = height < width * bustAspect
 
   let fadeTarget: number
   if (isBust) {
     // 撑满宽度、头顶贴上沿，下半身被舞台底边裁掉
     const scale = width / figureWidth
-    live2dModel.pivot.set(centerX, bounds.y + bounds.height * figureBox.top)
-    live2dModel.scale.set(scale)
-    live2dModel.position.set(width / 2, height * figureHeadroom)
+    model.pivot.set(centerX, y)
+    model.scale.set(scale)
+    model.position.set(width / 2, height * figureHeadroom)
     fadeTarget = height * 0.22
   }
   else {
     // 脚下贴住舞台底边，尽量放大但不超出舞台
     const scale = Math.min(width / figureWidth, height * (1 - figureHeadroom) / figureHeight)
-    live2dModel.pivot.set(centerX, bounds.y + bounds.height * figureBox.bottom)
-    live2dModel.scale.set(scale)
-    live2dModel.position.set(width / 2, height)
+    model.pivot.set(centerX, y + figureHeight)
+    model.scale.set(scale)
+    model.position.set(width / 2, height)
     fadeTarget = figureHeight * scale * 0.2
   }
   // 底部溶解带多长交给 CSS（日志流跟着用同一条），把模型的切边化进页面
@@ -466,142 +220,56 @@ function fitModel() {
   stage.style.setProperty('--zr-home-fade-len', `${fade}px`)
 }
 
-// 侧栏、右侧面板开合只改变舞台宽度、不触发 window resize，所以盯着容器本身；
-// 开合动画期间会连续触发，合并到每帧最多重算一次
-let stageResizeFrame: number | null = null
-function syncStageSize() {
-  if (stageResizeFrame !== null) {
-    return
-  }
-  stageResizeFrame = globalThis.requestAnimationFrame(() => {
-    stageResizeFrame = null
-    if (!app || !app.renderer) {
-      return
-    }
-    app.resize()
-    fitModel()
-  })
-}
-
 onMounted(async () => {
   if (!containerRef.value || !canvasRef.value) {
     return
   }
 
   try {
-    await loadCubismCore()
-  }
-  catch (error) {
-    console.error('Failed to load Live2D Cubism Core.', error)
-    return
-  }
-
-  const [pixiModule, live2dModule] = await Promise.all([
-    import('pixi.js'),
-    import('@jannchie/pixi-live2d-display/cubism4'),
-  ])
-  const { Application, Ticker } = pixiModule
-  const { Live2DModel } = live2dModule
-
-  const globalWindow = globalThis as unknown as GlobalWindow
-  globalWindow.PIXI = pixiModule
-  Live2DModel.registerTicker(Ticker)
-
-  if (disposed || !containerRef.value) {
-    return
-  }
-
-  app = new Application()
-  await (app as PixiAppInit).init({
-    resizeTo: containerRef.value,
-    canvas: canvasRef.value,
-    antialias: true,
-    resolution: Math.min(window.devicePixelRatio || 1, 2),
-    autoDensity: true,
-    backgroundAlpha: 0,
-    powerPreference: 'high-performance',
-    premultipliedAlpha: false,
-  })
-
-  if (disposed || !app.renderer) {
-    app.destroy(true)
-    app = null
-    return
-  }
-
-  try {
-    live2dModel = await Live2DModel.from(modelPath, {
-      ticker: app.ticker,
+    const { mount } = await import('@jannchie/kasane')
+    if (disposal.signal.aborted) {
+      return
+    }
+    mounted = await mount(containerRef.value, modelPath, {
+      canvas: canvasRef.value,
+      frame: fitModel,
+      signal: disposal.signal,
     })
   }
   catch (error) {
-    console.error('Failed to load Live2D model.', error)
+    if (!disposal.signal.aborted) {
+      console.error('Failed to load the kasane model.', error)
+    }
     return
   }
 
-  if (disposed || !app) {
-    live2dModel.destroy({
-      children: true,
-      texture: true,
-      baseTexture: true,
-    })
-    live2dModel = null
+  // 加载完的同时离开了页面
+  if (disposal.signal.aborted) {
+    mounted.destroy()
+    mounted = null
     return
   }
 
-  applyLogLive2DState(logEnabled.value)
-
-  // 看板娘多数时间只是待机动画，30 帧足够
-  app.ticker.maxFPS = 30
-  live2dModel.setRenderer(app.renderer as PixiRenderer)
-  app.stage.addChild(live2dModel)
-
-  fitModel()
-  resizeObserver = new ResizeObserver(syncStageSize)
-  resizeObserver.observe(containerRef.value)
+  applyLogState(logEnabled.value)
 
   fadeTimer = globalThis.setTimeout(() => {
-    if (!disposed) {
-      canvasVisible.value = true
-    }
+    canvasVisible.value = true
   }, canvasFadeDelay)
 })
 
 onBeforeUnmount(() => {
-  disposed = true
+  disposal.abort()
 
   disconnectLogStream()
   resetLogState()
-  detachEyeClosure()
 
   if (fadeTimer) {
     globalThis.clearTimeout(fadeTimer)
     fadeTimer = null
   }
 
-  resizeObserver?.disconnect()
-  resizeObserver = null
-  if (stageResizeFrame !== null) {
-    globalThis.cancelAnimationFrame(stageResizeFrame)
-    stageResizeFrame = null
-  }
-
-  if (live2dModel) {
-    live2dModel.destroy({
-      children: true,
-      texture: true,
-      baseTexture: true,
-    })
-    live2dModel = null
-  }
-
-  if (app) {
-    app.destroy(true, {
-      children: true,
-      texture: true,
-    })
-    app = null
-  }
+  mounted?.destroy()
+  mounted = null
 })
 </script>
 

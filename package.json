@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-ses": "^3.1016.0",
-    "@jannchie/pixi-live2d-display": "^1.2.0",
+    "@jannchie/kasane": "file:vendor/jannchie-kasane-0.1.5.tgz",
     "@nuxt/image": "2.0.0",
     "@nuxtjs/seo": "^4.0.2",
     "@roku-ui/vue": "1.0.0-alpha.20",

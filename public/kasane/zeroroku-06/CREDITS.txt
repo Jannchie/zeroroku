@@ -1,0 +1,6 @@
+keyforms.json（转头、点头时的形变数据）由 Talking Head Anime 4 测得：
+https://github.com/pkhungurn/talking-head-anime-4-demo
+作者 Pramook Khungurn，模型权重以 CC BY-NC 4.0 授权，不可商用。
+https://creativecommons.org/licenses/by-nc/4.0/
+
+本站若转为商用，删除 keyforms.json，并去掉 model.json 里的 "keyforms" 一项即可，其余不受影响。
