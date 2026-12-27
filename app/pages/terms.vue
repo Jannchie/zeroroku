@@ -5,7 +5,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalArticle title="服务条款" updated-at="2026-11-28">
+  <LegalArticle title="服务条款" updated-at="2026-12-27">
     <p>
       ZeroRoku（06 数据观测站，以下简称「本站」，网址 zeroroku.com）由个人开发者 Jannchie（见齐）以 Jannchie Studio 的名义运营。
       访问或使用本站，即表示你同意本条款。如果你不同意，请停止使用本站。
@@ -26,7 +26,7 @@ useSeoMeta({
 
     <h2>3. 积分与经验</h2>
     <ul>
-      <li>积分和经验是站内的功能性计数，可以通过每日登录、发表评论等方式获得，用于观测 UP 主等站内功能。</li>
+      <li>积分和经验是站内的功能性计数，积分通过每日登录获得，用于观测 UP 主、发表评论等站内功能，具体见<NuxtLink to="/credits">积分规则</NuxtLink>。</li>
       <li>积分没有现金价值，不能兑换为现金，不能转让给他人，也不能在本站以外使用。</li>
       <li>如果发现通过漏洞、脚本或其他不正当方式获得积分，我们可以扣除相应积分或限制账户。</li>
       <li>积分规则（获取数量、消耗数量等）可能调整，以页面提示为准。</li>

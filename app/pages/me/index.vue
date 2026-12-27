@@ -65,7 +65,7 @@ async function resendVerificationEmail(): Promise<void> {
         <span class="stat__value">{{ formatCount(user.exp) }}</span>
       </div>
       <div class="stat">
-        <span class="stat__label">积分</span>
+        <span class="stat__label">积分 · <NuxtLink to="/credits" class="text-link">规则</NuxtLink></span>
         <span class="stat__value">{{ formatCount(user.credit) }}</span>
       </div>
     </div>

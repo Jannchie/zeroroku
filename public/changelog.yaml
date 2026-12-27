@@ -1,4 +1,14 @@
 changelog:
+  - version: 0.9.1
+    date: 2026-12-27
+    summary: 新增积分规则页，侧栏常驻显示积分
+    entries:
+      - type: 新增
+        text: 新增「积分规则」页，列出积分怎么获得、怎么消耗，以及观测的作用；积分不足时的提示也会写明怎么领取。
+      - type: 优化
+        text: 观测 UP 主现在每次获得 10 经验。
+      - type: 优化
+        text: 侧栏底部的账号旁边直接显示当前积分。
   - version: 0.9.0
     date: 2026-12-26
     summary: 界面换用新版 Roku UI，「大家都在看」回到首页

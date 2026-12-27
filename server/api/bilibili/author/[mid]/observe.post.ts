@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { createError, getRouterParam } from 'h3'
 import { authorFansSchedules, authorInfoSchedules, authorVideoSchedules } from '~~/drizzle/schema'
 import { auth } from '~~/lib/auth'
-import { type CreditChange, OBSERVE_COST } from '~~/lib/credit'
+import { type CreditChange, OBSERVE_COST, OBSERVE_EXP } from '~~/lib/credit'
 import { db } from '~~/server/index'
 import { applyCreditChange } from '~~/server/utils/credit'
 import { parseUnsignedBigInt } from '~~/server/utils/parsers'
@@ -58,6 +58,7 @@ export default defineEventHandler(async (event): Promise<ObserveResponse> => {
     const creditResult = await applyCreditChange(tx, {
       userId,
       creditDelta: -OBSERVE_COST,
+      expDelta: OBSERVE_EXP,
       text: '观测',
       createdAt: now,
       data: {

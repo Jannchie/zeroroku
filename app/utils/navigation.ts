@@ -52,6 +52,7 @@ export const navFooterItems: NavItem[] = [
 
 // 不在导航里、但命令面板能搜到的页面
 export const extraPages: NavItem[] = [
+  { label: '积分规则', to: '/credits', icon: 'i-jannchie-info', keywords: '积分 经验 获取 签到 登录奖励' },
   { label: '个人资料', to: '/me', icon: 'i-jannchie-user-circle', prefixes: ['/me/'], keywords: '账号 资料 安全 密码' },
   { label: '登录', to: '/login', icon: 'i-jannchie-login' },
   { label: '注册', to: '/register', icon: 'i-jannchie-user-plus' },

@@ -3,7 +3,7 @@ import { createError } from 'h3'
 import { auth } from '~~/lib/auth'
 import { checkIns } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
-import type { CreditChange } from '~~/lib/credit'
+import { type CreditChange, DAILY_REWARD } from '~~/lib/credit'
 import { applyCreditChange } from '~~/server/utils/credit'
 
 interface DailyLoginResponse {
@@ -12,7 +12,6 @@ interface DailyLoginResponse {
   creditChange: CreditChange | null
 }
 
-const DAILY_REWARD = 10
 const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
 const DAY_RESET_MS = 12 * 60 * 60 * 1000
 

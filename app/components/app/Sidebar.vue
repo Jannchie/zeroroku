@@ -39,6 +39,7 @@ const scheme = computed(() => schemes[isMounted.value ? mode.value : 'system'])
 function openAccountMenu(event: MouseEvent): void {
   const items: MenuItem[] = [
     { id: 'credit', heading: `${formatCount(user.value?.credit)} 积分` },
+    { id: 'credits', label: '积分规则', icon: 'i-jannchie-info', onSelect: () => navigateTo('/credits') },
     { id: 'me', label: '个人资料', icon: 'i-jannchie-user-circle', onSelect: () => navigateTo('/me') },
     { id: 'security', label: '账户安全', icon: 'i-jannchie-lock', onSelect: () => navigateTo('/me/security') },
     { id: 'line', divider: true },
@@ -118,13 +119,16 @@ function openAccountMenu(event: MouseEvent): void {
       <button
         v-if="user"
         type="button"
-        class="btn btn--ghost app-nav__item app-nav__item--author min-w-0 flex-1"
+        class="btn btn--ghost app-nav__item app-nav__item--author app-nav__account min-w-0 flex-1"
         aria-haspopup="menu"
-        :aria-label="`账号菜单：${displayName}`"
+        :aria-label="`账号菜单：${displayName}，${formatCount(user.credit)} 积分`"
         @click="openAccountMenu"
       >
         <AppAvatar :src="user.image" :name="displayName" size="sm" />
-        <span class="app-nav__text">{{ displayName }}</span>
+        <span class="app-nav__text text-left">
+          <span class="block truncate">{{ displayName }}</span>
+          <span class="num block truncate text-xs text-text-3">{{ formatCount(user.credit) }} 积分</span>
+        </span>
       </button>
       <!-- 会话结果回来前只占位，不先亮出「登录」 -->
       <NuxtLink v-else to="/login" class="btn app-nav__item app-nav__login flex-1" :class="{ invisible: isSessionPending }" aria-label="登录">
@@ -148,6 +152,8 @@ function openAccountMenu(event: MouseEvent): void {
 .app-nav__item { justify-content: flex-start; gap: 0.625rem; }
 .app-nav__item > .app-nav__text { min-width: 0; overflow: hidden; line-height: 1.5; text-overflow: ellipsis; }
 .app-nav__item--author { padding-inline: 0.5rem; }
+.app-nav__account { height: auto; min-height: 2rem; padding-block: 0.25rem; }
+.app-nav__account > .app-nav__text { line-height: 1.35; }
 .app-nav__login { justify-content: center; }
 
 /* 收成一列图标。读 <html data-nav>：首屏脚本已经写好，不会先展开再收起 */

@@ -10,4 +10,9 @@ export interface CreditChange {
   exp: number
 }
 
+// 积分规则的唯一来源：接口按它结算，/credits 页面按它展示
+export const DAILY_REWARD = 10
 export const OBSERVE_COST = 10
+export const OBSERVE_EXP = 10
+export const COMMENT_COST = 1
+export const COMMENT_EXP = 1

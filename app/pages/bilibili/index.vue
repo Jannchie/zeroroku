@@ -172,8 +172,12 @@ async function observeAuthor(): Promise<void> {
         </h2>
         <span class="num text-xs text-text-3">
           每次 {{ observeCost }} 积分<template v-if="user"> · 剩余 {{ formatCount(user.credit) }}</template>
+          · <NuxtLink to="/credits" class="text-link">如何获取</NuxtLink>
         </span>
       </div>
+      <p class="mb-3 mt-0 text-sm text-text-2">
+        排到采集队伍最前面，更新粉丝数、视频和资料；未收录的 UP 主会被收录，之后自动定期更新。
+      </p>
       <form class="flex max-w-md gap-2" @submit.prevent="observeAuthor">
         <input
           v-model="observeMid"

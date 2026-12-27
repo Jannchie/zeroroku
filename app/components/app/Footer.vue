@@ -3,6 +3,7 @@ const links = [
   { label: '关于本站', to: '/open-letter' },
   { label: '更新日志', to: '/changelog' },
   { label: '赞助者', to: '/sponsors' },
+  { label: '积分规则', to: '/credits' },
   { label: '服务条款', to: '/terms' },
   { label: '隐私政策', to: '/privacy' },
   { label: '退款政策', to: '/refund' },

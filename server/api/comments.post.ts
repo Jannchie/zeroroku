@@ -6,7 +6,7 @@ import { createError, readBody } from 'h3'
 import { comments } from '~~/drizzle/schema'
 import { auth } from '~~/lib/auth'
 import { db } from '~~/server/index'
-import type { CreditChange } from '~~/lib/credit'
+import { COMMENT_COST, COMMENT_EXP, type CreditChange } from '~~/lib/credit'
 import { applyCreditChange } from '~~/server/utils/credit'
 
 interface CreateCommentBody {
@@ -21,8 +21,6 @@ interface InsertedCommentRow extends Record<string, unknown> {
 
 const MAX_CONTENT_LENGTH = 500
 const MAX_PATH_LENGTH = 512
-const COMMENT_COST = 1
-const COMMENT_EXP = 1
 
 function normalizeBodyValue(value: unknown): string | null {
   if (Array.isArray(value)) {
