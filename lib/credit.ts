@@ -12,6 +12,9 @@ export interface CreditChange {
 
 // 积分规则的唯一来源：接口按它结算，/credits 页面按它展示
 export const DAILY_REWARD = 10
+export const DAILY_EXP = 10
+// 每日登录奖励在北京时间几点刷新
+export const DAILY_RESET_HOUR = 12
 export const OBSERVE_COST = 10
 export const OBSERVE_EXP = 10
 export const COMMENT_COST = 1

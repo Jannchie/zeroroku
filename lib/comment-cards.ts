@@ -1,11 +1,11 @@
 // 评论里的数据卡片：正文写 [[UID]] 或 [[UID:2026-12-27]]，显示成该 UP 主当天的粉丝卡片。
 // 不写日期时，发表时由服务端补上当天，之后卡片不再随时间变化。中文输入法的【【】】和全角冒号也认。
 export const MAX_COMMENT_CARDS = 3
+export const MAX_COMMENT_LENGTH = 500
 
 const CARD_PATTERN = /(?:\[\[|【【)\s*([1-9]\d{0,17})\s*(?:[:：]\s*(\d{4}-\d{2}-\d{2})\s*)?(?:\]\]|】】)/g
-const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
 
-export interface CommentCardRef {
+interface CommentCardRef {
   mid: string
   date: string | null
 }
@@ -22,10 +22,11 @@ export interface CommentCard {
   rate1: number | null
 }
 
-export type CommentSegment = { type: 'text', text: string } | ({ type: 'card' } & CommentCardRef)
-
-export function chinaDate(date: Date = new Date()): string {
-  return new Date(date.getTime() + CHINA_OFFSET_MS).toISOString().slice(0, 10)
+interface CommentSegment {
+  /** 这一段的原文 */
+  text: string
+  /** 是卡片时，指向哪位 UP 主的哪一天 */
+  card: CommentCardRef | null
 }
 
 function isValidDate(value: string): boolean {
@@ -51,24 +52,24 @@ export function parseCommentContent(content: string): CommentSegment[] {
       continue
     }
     if (match.index > cursor) {
-      segments.push({ type: 'text', text: content.slice(cursor, match.index) })
+      segments.push({ text: content.slice(cursor, match.index), card: null })
     }
-    segments.push({ type: 'card', mid, date: date ?? null })
+    segments.push({ text: token, card: { mid, date: date ?? null } })
     cursor = match.index + token.length
   }
   if (cursor < content.length) {
-    segments.push({ type: 'text', text: content.slice(cursor) })
+    segments.push({ text: content.slice(cursor), card: null })
   }
   return segments
 }
 
 export function listCommentCards(content: string): CommentCardRef[] {
-  return parseCommentContent(content).filter(segment => segment.type === 'card')
+  return parseCommentContent(content).flatMap(segment => segment.card ?? [])
 }
 
 /** 发表前统一写法，并给没写日期的卡片补上日期 */
 export function normalizeCommentCards(content: string, today: string): string {
   return parseCommentContent(content)
-    .map(segment => segment.type === 'text' ? segment.text : formatCardToken(segment.mid, segment.date ?? today))
+    .map(segment => segment.card ? formatCardToken(segment.card.mid, segment.card.date ?? today) : segment.text)
     .join('')
 }

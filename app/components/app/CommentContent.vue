@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { cardKey, type CommentCard, MAX_COMMENT_CARDS, parseCommentContent } from '~~/lib/comment-cards'
+import { cardKey, type CommentCard, parseCommentContent } from '~~/lib/comment-cards'
 
 // 评论正文：文字原样显示，[[UID:日期]] 显示成数据卡片；查不到的保留原文
 const props = defineProps<{
@@ -8,18 +8,9 @@ const props = defineProps<{
   cards: Map<string, CommentCard>
 }>()
 
-const segments = computed(() => {
-  let cardCount = 0
-  return parseCommentContent(props.content).map((segment) => {
-    if (segment.type === 'text') {
-      return { text: segment.text, card: null }
-    }
-    const key = cardKey(segment.mid, segment.date ?? '')
-    cardCount += 1
-    const card = cardCount <= MAX_COMMENT_CARDS ? props.cards.get(key) ?? null : null
-    return { text: segment.date ? `[[${key}]]` : `[[${segment.mid}]]`, card }
-  }).filter(segment => segment.card || segment.text.trim().length > 0)
-})
+const segments = computed(() => parseCommentContent(props.content)
+  .map(({ text, card }) => ({ text: text.trim(), card: card?.date ? props.cards.get(cardKey(card.mid, card.date)) : undefined }))
+  .filter(segment => segment.card || segment.text))
 </script>
 
 <template>
@@ -39,7 +30,7 @@ const segments = computed(() => {
         </span>
       </NuxtLink>
       <p v-else class="m-0 whitespace-pre-wrap break-words">
-        {{ segment.text.trim() }}
+        {{ segment.text }}
       </p>
     </template>
   </div>

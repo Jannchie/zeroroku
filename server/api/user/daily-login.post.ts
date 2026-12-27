@@ -3,7 +3,8 @@ import { createError } from 'h3'
 import { auth } from '~~/lib/auth'
 import { checkIns } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
-import { type CreditChange, DAILY_REWARD } from '~~/lib/credit'
+import { chinaDate } from '~~/lib/china-date'
+import { type CreditChange, DAILY_EXP, DAILY_RESET_HOUR, DAILY_REWARD } from '~~/lib/credit'
 import { applyCreditChange } from '~~/server/utils/credit'
 
 interface DailyLoginResponse {
@@ -12,24 +13,13 @@ interface DailyLoginResponse {
   creditChange: CreditChange | null
 }
 
-const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
-const DAY_RESET_MS = 12 * 60 * 60 * 1000
-
-function getChinaNoonDayKey(date: Date): string {
-  const shifted = new Date(date.getTime() + CHINA_OFFSET_MS - DAY_RESET_MS)
-  const year = shifted.getUTCFullYear()
-  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(shifted.getUTCDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+// 奖励日从北京时间 DAILY_RESET_HOUR 点开始，以开始那天的日期为名
+function getRewardDayKey(date: Date): string {
+  return chinaDate(new Date(date.getTime() - DAILY_RESET_HOUR * 60 * 60 * 1000))
 }
 
-function getChinaNoonDayStart(date: Date): Date {
-  const dayKey = getChinaNoonDayKey(date)
-  const [yearPart = '1970', monthPart = '01', dayPart = '01'] = dayKey.split('-')
-  const year = Number.parseInt(yearPart, 10)
-  const month = Number.parseInt(monthPart, 10)
-  const day = Number.parseInt(dayPart, 10)
-  return new Date(Date.UTC(year, month - 1, day, 4, 0, 0))
+function getRewardDayStart(dayKey: string): Date {
+  return new Date(`${dayKey}T${String(DAILY_RESET_HOUR).padStart(2, '0')}:00:00+08:00`)
 }
 
 function parseUserId(value: unknown): number | null {
@@ -59,8 +49,8 @@ export default defineEventHandler(async (event): Promise<DailyLoginResponse> => 
   }
 
   const now = new Date()
-  const dayKey = getChinaNoonDayKey(now)
-  const dayStart = getChinaNoonDayStart(now)
+  const dayKey = getRewardDayKey(now)
+  const dayStart = getRewardDayStart(dayKey)
 
   const result = await db.transaction(async (tx) => {
     const checkInResult = await tx.execute(sql`
@@ -79,7 +69,7 @@ export default defineEventHandler(async (event): Promise<DailyLoginResponse> => 
     return applyCreditChange(tx, {
       userId,
       creditDelta: DAILY_REWARD,
-      expDelta: DAILY_REWARD,
+      expDelta: DAILY_EXP,
       text: '登录',
       createdAt: now,
       data: {

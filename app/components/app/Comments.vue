@@ -4,7 +4,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { buildLoginPath } from '~~/lib/auth-links'
 import { authClient } from '~~/lib/client'
-import { cardKey, type CommentCard } from '~~/lib/comment-cards'
+import { cardKey, type CommentCard, MAX_COMMENT_LENGTH } from '~~/lib/comment-cards'
 import { formatDateTime } from '~~/lib/formatDateTime'
 
 interface CommentReplyTo {
@@ -32,7 +32,6 @@ interface CommentsResponse {
   cards: CommentCard[]
 }
 
-const MAX_CONTENT_LENGTH = 500
 const COMMENT_LIMIT = 30
 
 const route = useRoute()
@@ -87,7 +86,7 @@ async function insertCard(token: string): Promise<void> {
   const start = input?.selectionStart ?? commentDraft.value.length
   const end = input?.selectionEnd ?? start
   const next = commentDraft.value.slice(0, start) + token + commentDraft.value.slice(end)
-  if (next.length > MAX_CONTENT_LENGTH) {
+  if (next.length > MAX_COMMENT_LENGTH) {
     toast.show({ message: '评论字数已满', tone: 'danger' })
     return
   }
@@ -161,7 +160,7 @@ onMounted(() => {
         ref="draftInput"
         v-model="commentDraft"
         aria-label="评论内容"
-        :maxlength="MAX_CONTENT_LENGTH"
+        :maxlength="MAX_COMMENT_LENGTH"
         :disabled="isSubmitting"
         rows="3"
         class="input resize-none"
@@ -179,7 +178,7 @@ onMounted(() => {
             :disabled="isSubmitting"
             @click="isPickerOpen = !isPickerOpen"
           />
-          <span class="num text-xs text-text-3">{{ commentDraft.length }} / {{ MAX_CONTENT_LENGTH }}</span>
+          <span class="num text-xs text-text-3">{{ commentDraft.length }} / {{ MAX_COMMENT_LENGTH }}</span>
         </div>
         <RButton type="submit" size="sm" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
           发送

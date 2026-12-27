@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { getQuery } from 'h3'
 import { authorInfoMaster, authorLatestFans } from '~~/drizzle/schema'
 import { db } from '~~/server/index'
-import { parseNumberOrZero, parseUnsignedBigInt, toText } from '~~/server/utils/parsers'
+import { parseNumberOrZero, parsePositiveInt, parseUnsignedBigInt, toText } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
 interface AuthorSearchItem {
@@ -23,7 +23,7 @@ interface AuthorSearchRow extends Record<string, unknown> {
   fans: string | number | null
 }
 
-const SEARCH_LIMIT = 20
+const MAX_SEARCH_LIMIT = 20
 // 与 drizzle/0008_author-search-mv.sql 里物化视图的筛选条件一致
 const POPULAR_MIN_FANS = 1000
 // 子串命中时按粉丝数取前 N 个候选再打分，避免短关键词命中几十万行时全部排序
@@ -89,7 +89,7 @@ async function searchByMid(mid: bigint): Promise<AuthorSearchItem[]> {
 // author_search_mv：粉丝数 >= 1000 的 UP 主（mid, name, face, fans），每天刷新。
 // name_grams(name) 是单字 + 二元组数组上的 GIN 索引，让 1~2 个字的关键词也能走索引做子串匹配。
 // 打分 = 匹配度 × log(粉丝数)：完全同名 1.0；包含关键词 0.5 + 0.1 × 关键词占名字的比例；仅模糊相似 similarity × 0.4。
-async function searchPopular(keyword: string): Promise<AuthorSearchItem[]> {
+async function searchPopular(keyword: string, limit: number): Promise<AuthorSearchItem[]> {
   const pattern = `%${escapeLike(keyword.toLowerCase())}%`
   const result = await db.execute<AuthorSearchRow>(sql`
     with substring_hits as (
@@ -122,7 +122,7 @@ async function searchPopular(keyword: string): Promise<AuthorSearchItem[]> {
         else similarity(name, ${keyword}) * 0.4
       end) * log(fans + 10) desc,
       fans desc
-    limit ${SEARCH_LIMIT}
+    limit ${limit}
   `)
   return result.rows.map(toItem)
 }
@@ -150,19 +150,22 @@ export default defineEventHandler(async (event): Promise<AuthorSearchResponse> =
     return { items: [] }
   }
 
+  // 只显示前几条的调用方传 limit，热门结果够数就不必走慢的全表兜底
+  const limit = Math.min(parsePositiveInt(normalizeQueryValue(query.limit), MAX_SEARCH_LIMIT), MAX_SEARCH_LIMIT)
+
   // 纯数字先按 MID 精确查找；与昵称搜索并行，命中 MID 就直接返回
   const mid = /^\d+$/.test(keyword) ? parseUnsignedBigInt(keyword) : null
   const [byMid, items] = await Promise.all([
     mid === null ? [] : searchByMid(mid),
-    searchPopular(keyword),
+    searchPopular(keyword, limit),
   ])
   if (byMid.length > 0) {
     return { items: byMid }
   }
 
-  if (items.length < SEARCH_LIMIT) {
+  if (items.length < limit) {
     const seen = new Set(items.map(item => item.mid))
-    const extra = await searchAll(keyword, SEARCH_LIMIT - items.length)
+    const extra = await searchAll(keyword, limit - items.length)
     // 物化视图每天刷新，刚跨过 1000 粉的 UP 主可能两边都有，去一次重
     items.push(...extra.filter(item => !seen.has(item.mid)))
   }

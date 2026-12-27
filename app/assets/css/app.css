@@ -26,6 +26,6 @@
 .row-link:focus-visible { outline: none; }
 .row-link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-/* 悬停变色只留给点得动的行：站内表格都是只读的，列表行要有 .row-link 才能点开 */
-.table tbody tr:hover > td,
-.list-row:not(a, button, :has(.row-link)):hover { background: transparent; }
+/* 悬停变色只留给点得动的行：要有 .row-link 才能点开 */
+.table tbody tr:not(:has(.row-link)):hover > td,
+.list-row:not(:has(.row-link)):hover { background: transparent; }

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { createError } from 'h3'
-import { type CreditChange, DAILY_REWARD } from '~~/lib/credit'
+import { type CreditChange, DAILY_RESET_HOUR, DAILY_REWARD } from '~~/lib/credit'
 import { creditRecords, user } from '~~/lib/database/auth-schema'
 
 export interface CreditChangeInput {
@@ -60,7 +60,7 @@ export async function applyCreditChange(
     if (requireCredit && creditDelta < 0) {
       throw createError({
         statusCode: 400,
-        statusMessage: `积分不足。每天登录可领 ${DAILY_REWARD} 积分，中午 12:00 刷新。`,
+        statusMessage: `积分不足。每天登录可领 ${DAILY_REWARD} 积分，中午 ${DAILY_RESET_HOUR}:00 刷新。`,
       })
     }
     throw createError({

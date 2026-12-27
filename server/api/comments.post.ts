@@ -7,7 +7,8 @@ import { comments } from '~~/drizzle/schema'
 import { auth } from '~~/lib/auth'
 import { db } from '~~/server/index'
 import { COMMENT_COST, COMMENT_EXP, type CreditChange } from '~~/lib/credit'
-import { chinaDate, listCommentCards, MAX_COMMENT_CARDS, normalizeCommentCards } from '~~/lib/comment-cards'
+import { chinaDate } from '~~/lib/china-date'
+import { listCommentCards, MAX_COMMENT_CARDS, MAX_COMMENT_LENGTH, normalizeCommentCards } from '~~/lib/comment-cards'
 import { applyCreditChange } from '~~/server/utils/credit'
 
 interface CreateCommentBody {
@@ -20,7 +21,6 @@ interface InsertedCommentRow extends Record<string, unknown> {
   id: string | number | null
 }
 
-const MAX_CONTENT_LENGTH = 500
 const MAX_PATH_LENGTH = 512
 
 function normalizeBodyValue(value: unknown): string | null {
@@ -67,7 +67,7 @@ function normalizeContent(value: unknown): string | null {
   if (!trimmed) {
     return null
   }
-  if (trimmed.length > MAX_CONTENT_LENGTH) {
+  if (trimmed.length > MAX_COMMENT_LENGTH) {
     return null
   }
   return trimmed

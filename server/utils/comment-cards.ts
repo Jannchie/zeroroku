@@ -5,6 +5,11 @@ import { db } from '~~/server/index'
 import { parseNumberOrNull } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
+interface CardRef {
+  mid: string
+  date: string
+}
+
 interface CardRow extends Record<string, unknown> {
   mid: string
   date: string
@@ -15,21 +20,51 @@ interface CardRow extends Record<string, unknown> {
   rate1: string | number | null
 }
 
-/** 一次查出这批评论里所有卡片的数据；每张卡只按 (mid, created_at) 索引取一行 */
+// 历史数据几乎不变，评论栏又在每个页面都有，所以缓存一段时间；键由用户输入决定，要限制条数
+const CACHE_TTL_MS = 10 * 60 * 1000
+const CACHE_MAX_ENTRIES = 1000
+const cache = new Map<string, { card: CommentCard, expiresAt: number }>()
+
+function remember(card: CommentCard): void {
+  const key = cardKey(card.mid, card.date)
+  // 先删再加，Map 的顺序就是写入的先后，超出时丢最早的
+  cache.delete(key)
+  cache.set(key, { card, expiresAt: Date.now() + CACHE_TTL_MS })
+  if (cache.size > CACHE_MAX_ENTRIES) {
+    cache.delete(cache.keys().next().value!)
+  }
+}
+
+/** 取这批评论里所有卡片的数据，没缓存的用一条 SQL 查齐 */
 export async function loadCommentCards(contents: (string | null)[]): Promise<CommentCard[]> {
-  const refs = new Map<string, { mid: string, date: string }>()
+  const cards: CommentCard[] = []
+  const missing = new Map<string, CardRef>()
   for (const content of contents) {
     for (const { mid, date } of listCommentCards(content ?? '').slice(0, MAX_COMMENT_CARDS)) {
-      if (date) {
-        refs.set(cardKey(mid, date), { mid, date })
+      if (!date) {
+        continue
+      }
+      const key = cardKey(mid, date)
+      const cached = cache.get(key)
+      if (cached && cached.expiresAt > Date.now()) {
+        cards.push(cached.card)
+      }
+      else {
+        missing.set(key, { mid, date })
       }
     }
   }
-  if (refs.size === 0) {
-    return []
+  if (missing.size > 0) {
+    const loaded = await queryCards([...missing.values()])
+    loaded.forEach(remember)
+    cards.push(...loaded)
   }
+  return cards
+}
 
-  const values = sql.join([...refs.values()].map(ref => sql`(${ref.mid}::bigint, ${ref.date}::date)`), sql`, `)
+// 每张卡只按 (mid, created_at) 索引取一行
+async function queryCards(refs: CardRef[]): Promise<CommentCard[]> {
+  const values = sql.join(refs.map(ref => sql`(${ref.mid}::bigint, ${ref.date}::date)`), sql`, `)
   const result = await db.execute<CardRow>(sql`
     select
       r.mid::text as mid,
