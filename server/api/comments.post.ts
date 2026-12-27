@@ -7,6 +7,7 @@ import { comments } from '~~/drizzle/schema'
 import { auth } from '~~/lib/auth'
 import { db } from '~~/server/index'
 import { COMMENT_COST, COMMENT_EXP, type CreditChange } from '~~/lib/credit'
+import { chinaDate, listCommentCards, MAX_COMMENT_CARDS, normalizeCommentCards } from '~~/lib/comment-cards'
 import { applyCreditChange } from '~~/server/utils/credit'
 
 interface CreateCommentBody {
@@ -114,14 +115,17 @@ export default defineEventHandler(async (event): Promise<{ ok: boolean, id: stri
 
   const body = await readBody<CreateCommentBody>(event) ?? {}
   const path = normalizePath(body.path)
-  const content = normalizeContent(body.content)
+  const rawContent = normalizeContent(body.content)
   const parentId = normalizeId(body.parentId)
 
   if (!path) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid path.' })
   }
-  if (!content) {
+  if (!rawContent) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid content.' })
+  }
+  if (listCommentCards(rawContent).length > MAX_COMMENT_CARDS) {
+    throw createError({ statusCode: 400, statusMessage: `一条评论最多放 ${MAX_COMMENT_CARDS} 张数据卡片。` })
   }
   if (body.parentId !== undefined && body.parentId !== null && !parentId) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid parent id.' })
@@ -129,6 +133,7 @@ export default defineEventHandler(async (event): Promise<{ ok: boolean, id: stri
 
   const commentsTable = getTableIdentifier(comments)
   const now = new Date()
+  const content = normalizeCommentCards(rawContent, chinaDate(now))
 
   // 扣积分之前先确认被回复的评论在同一页
   if (parentId) {

@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm'
 import { getQuery } from 'h3'
 import { comments } from '~~/drizzle/schema'
+import type { CommentCard } from '~~/lib/comment-cards'
 import { user } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
+import { loadCommentCards } from '~~/server/utils/comment-cards'
 import { parseNumberOrZero } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
@@ -28,6 +30,8 @@ interface CommentsResponse {
   path: string
   total: number
   items: CommentItem[]
+  // 正文里引用到的粉丝数据卡片
+  cards: CommentCard[]
 }
 
 interface CommentRow extends Record<string, unknown> {
@@ -130,7 +134,7 @@ export default defineEventHandler(async (event): Promise<CommentsResponse> => {
   const query = getQuery(event)
   const path = normalizePath(query.path)
   if (!path) {
-    return { path: '', total: 0, items: [] }
+    return { path: '', total: 0, items: [], cards: [] }
   }
   const limit = normalizeLimit(query.limit)
   const queryLimit = Math.min(limit * QUERY_LIMIT_MULTIPLIER, MAX_LIMIT * QUERY_LIMIT_MULTIPLIER)
@@ -195,5 +199,11 @@ export default defineEventHandler(async (event): Promise<CommentsResponse> => {
     }
   }
 
-  return { path, total, items }
+  // 卡片查不出来时评论照常显示，正文里保留原文
+  const cards = await loadCommentCards(items.map(item => item.content)).catch((error) => {
+    console.error('Failed to load comment cards.', error)
+    return []
+  })
+
+  return { path, total, items, cards }
 })

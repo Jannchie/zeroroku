@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { buildLoginPath } from '~~/lib/auth-links'
 import { authClient } from '~~/lib/client'
+import { cardKey, type CommentCard } from '~~/lib/comment-cards'
 import { formatDateTime } from '~~/lib/formatDateTime'
 
 interface CommentReplyTo {
@@ -28,6 +29,7 @@ interface CommentsResponse {
   path: string
   total: number
   items: CommentItem[]
+  cards: CommentCard[]
 }
 
 const MAX_CONTENT_LENGTH = 500
@@ -45,6 +47,7 @@ const { data, pending, error, refresh } = useFetch<CommentsResponse>(
 )
 
 const items = computed(() => data.value?.items ?? [])
+const cards = computed(() => new Map((data.value?.cards ?? []).map(card => [cardKey(card.mid, card.date), card])))
 const total = computed(() => data.value?.total ?? 0)
 const commentDraft = ref('')
 const replyTarget = ref<CommentItem | null>(null)
@@ -52,6 +55,7 @@ const draftInput = useTemplateRef<HTMLTextAreaElement>('draftInput')
 useAutosize(draftInput, commentDraft)
 const toast = useAppToast()
 const isSubmitting = ref(false)
+const isPickerOpen = ref(false)
 const canSubmit = computed(() => {
   return commentDraft.value.trim().length > 0 && !isSubmitting.value
 })
@@ -75,6 +79,23 @@ async function startReply(item: CommentItem): Promise<void> {
   replyTarget.value = item
   await nextTick()
   draftInput.value?.focus()
+}
+
+// 插到光标处；卡片单独成行显示，不必补换行
+async function insertCard(token: string): Promise<void> {
+  const input = draftInput.value
+  const start = input?.selectionStart ?? commentDraft.value.length
+  const end = input?.selectionEnd ?? start
+  const next = commentDraft.value.slice(0, start) + token + commentDraft.value.slice(end)
+  if (next.length > MAX_CONTENT_LENGTH) {
+    toast.show({ message: '评论字数已满', tone: 'danger' })
+    return
+  }
+  commentDraft.value = next
+  isPickerOpen.value = false
+  await nextTick()
+  input?.focus()
+  input?.setSelectionRange(start + token.length, start + token.length)
 }
 
 async function submitComment(): Promise<void> {
@@ -108,6 +129,7 @@ async function submitComment(): Promise<void> {
 watch(path, () => {
   commentDraft.value = ''
   replyTarget.value = null
+  isPickerOpen.value = false
 })
 
 onMounted(() => {
@@ -147,11 +169,23 @@ onMounted(() => {
         @keydown.meta.enter.prevent="submitComment"
       />
       <div class="flex items-center justify-between gap-2">
-        <span class="num text-xs text-text-3">{{ commentDraft.length }} / {{ MAX_CONTENT_LENGTH }}</span>
+        <div class="flex items-center gap-2">
+          <RButton
+            size="sm"
+            variant="ghost"
+            icon="i-jannchie-chart-line"
+            label="插入粉丝数据"
+            :pressed="isPickerOpen"
+            :disabled="isSubmitting"
+            @click="isPickerOpen = !isPickerOpen"
+          />
+          <span class="num text-xs text-text-3">{{ commentDraft.length }} / {{ MAX_CONTENT_LENGTH }}</span>
+        </div>
         <RButton type="submit" size="sm" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
           发送
         </RButton>
       </div>
+      <AppCommentCardPicker v-if="isPickerOpen" @insert="insertCard" @close="isPickerOpen = false" />
     </form>
 
     <p v-if="total > 0" class="group-label num">
@@ -179,9 +213,7 @@ onMounted(() => {
           <p v-if="item.replyTo" class="m-0 truncate text-xs text-text-3">
             回复 {{ displayName(item.replyTo) }}：{{ item.replyTo.content }}
           </p>
-          <p class="m-0 whitespace-pre-wrap break-words text-sm">
-            {{ item.content || '--' }}
-          </p>
+          <AppCommentContent :content="item.content || '--'" :cards="cards" />
           <button
             v-if="isLoggedIn"
             type="button"

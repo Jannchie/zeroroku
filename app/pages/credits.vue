@@ -9,7 +9,7 @@ useSeoMeta({
 const rules = [
   { label: '每日登录', hint: '登录后打开网站自动到账，每天中午 12:00（北京时间）刷新', credit: DAILY_REWARD, exp: DAILY_REWARD },
   { label: '观测 UP 主', hint: '把该 UP 主排到采集队伍最前面，优先更新粉丝数、视频和资料；还没收录的会被收录，之后自动定期更新', credit: -OBSERVE_COST, exp: OBSERVE_EXP },
-  { label: '发表评论', hint: '在任意页面的评论栏留言或回复，所有人可见', credit: -COMMENT_COST, exp: COMMENT_EXP },
+  { label: '发表评论', hint: '在任意页面的评论栏留言或回复，所有人可见；可以插入 UP 主的粉丝数据卡片', credit: -COMMENT_COST, exp: COMMENT_EXP },
 ]
 
 function formatDelta(value: number): string {
