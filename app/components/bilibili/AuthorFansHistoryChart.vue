@@ -1,17 +1,13 @@
 <script setup lang="ts">
 import type uPlot from 'uplot'
+import type { FansSample } from '~~/lib/fans-candles'
 import { useScheme } from '@roku-ui/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { formatDateTimeFromUnixSeconds } from '~~/lib/formatDateTime'
 import 'uplot/dist/uPlot.min.css'
 
-interface FansHistoryItem {
-  createdAt: string | null
-  fans: number | null
-}
-
 const props = withDefaults(defineProps<{
-  items: FansHistoryItem[]
+  items: FansSample[]
   height?: number
   loading?: boolean
 }>(), {
@@ -24,7 +20,6 @@ type SeriesData = [number[], (number | null)[]]
 const container = ref<HTMLDivElement | null>(null)
 // canvas 里的刻度数字用等宽（canvas 不支持 tabular-nums）
 const axisFont = '11px "Berkeley Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
-const compactFormatter = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 2 })
 const countFormatter = new Intl.NumberFormat('zh-CN')
 
 // 鼠标 / 手指所在的那个数据点：浮在图上方显示时间与粉丝数
@@ -157,7 +152,7 @@ function buildOptions(
         gap: 8,
         space: 44,
         grid: { show: true, stroke: palette.grid, width: 1 },
-        values: (_: uPlot, splits: number[]) => splits.map(value => compactFormatter.format(value)),
+        values: (_: uPlot, splits: number[]) => splits.map(value => formatCompact(value)),
       },
     ],
     series: [
@@ -294,7 +289,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="relative w-full" :style="{ height: `${props.height}px` }">
     <div ref="container" class="h-full w-full" role="img" aria-label="粉丝数折线图，数值见下方明细表" />
-    <div v-if="hover" class="fans-chart__tip num" :style="{ left: `${hover.left}px` }" aria-hidden="true">
+    <div v-if="hover" class="chart-tip fans-chart__tip num" :style="{ left: `${hover.left}px` }" aria-hidden="true">
       <span class="text-text-3">{{ hover.time }}</span>
       <span class="font-medium">{{ hover.fans }}</span>
     </div>
@@ -307,10 +302,5 @@ onBeforeUnmount(() => {
 .fans-chart .u-wrap { width: 100%; }
 .fans-chart .u-cursor-x { border-right: 1px solid var(--line-2); }
 
-/* 光标处的数值提示：贴在图表顶部，水平位置跟着光标 */
-.fans-chart__tip {
-  position: absolute; top: 0; z-index: 3; display: flex; flex-direction: column; align-items: center;
-  padding: 0.25rem 0.625rem; border-radius: var(--radius-md); background: var(--surface-3, var(--surface)); box-shadow: var(--shadow-pop);
-  font-size: 0.75rem; white-space: nowrap; transform: translateX(-50%); pointer-events: none;
-}
+.fans-chart__tip { display: flex; flex-direction: column; align-items: center; padding: 0.25rem 0.625rem; }
 </style>

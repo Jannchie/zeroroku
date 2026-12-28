@@ -1,12 +1,8 @@
 <script setup lang="ts">
+import type { FansSample } from '~~/lib/fans-candles'
 import { vTooltip } from '@roku-ui/vue'
 import { computed } from 'vue'
 import { formatDateTimeFromDate } from '~~/lib/formatDateTime'
-
-interface FansHistoryItem {
-  createdAt: string | null
-  fans: number | null
-}
 
 interface CalendarDay {
   key: string
@@ -28,7 +24,7 @@ interface TimePoint {
 }
 
 const props = withDefaults(defineProps<{
-  items: FansHistoryItem[]
+  items: FansSample[]
   weeks?: number
   loading?: boolean
 }>(), {

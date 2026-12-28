@@ -1,6 +1,7 @@
 // 全站的数字格式：缺值一律显示 --
 const countFormatter = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })
 const deltaFormatter = new Intl.NumberFormat('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 0 })
+const compactFormatter = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 2 })
 
 function isNumber(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -8,6 +9,11 @@ function isNumber(value: number | null | undefined): value is number {
 
 export function formatCount(value: number | null | undefined): string {
   return isNumber(value) ? countFormatter.format(value) : '--'
+}
+
+/** 图表刻度用的短写，如 1.2万 */
+export function formatCompact(value: number): string {
+  return compactFormatter.format(value)
 }
 
 export function formatDelta(value: number | null | undefined): string {

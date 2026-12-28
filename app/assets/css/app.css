@@ -10,6 +10,12 @@
 :root { --trend-up: var(--danger); --trend-down: var(--success); }
 :root[data-trend='green-up'] { --trend-up: var(--success); --trend-down: var(--danger); }
 
+/* 图表光标处的数值提示：贴在图表顶部，水平位置跟着光标 */
+.chart-tip {
+  position: absolute; top: 0; z-index: 3; border-radius: var(--radius-md); background: var(--surface-3, var(--surface)); box-shadow: var(--shadow-pop);
+  font-size: 0.75rem; white-space: nowrap; transform: translateX(-50%); pointer-events: none;
+}
+
 /* 标题、工具栏、正文、页脚共用同一条左右边 */
 .app-page > :is(.page-top, .page-body, .app-footer) { padding-inline: var(--page-gutter); }
 .app-page > .page-top > :is(.page-header, .page-toolbar) { padding-inline: 0; }

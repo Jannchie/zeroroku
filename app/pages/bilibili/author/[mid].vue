@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RButton, RPagination } from '@roku-ui/vue'
+import { RButton, RPagination, RSegmented } from '@roku-ui/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { authClient } from '~~/lib/client'
@@ -23,14 +23,6 @@ interface AuthorRankingItem {
   rate1Total: number | null
 }
 
-interface AuthorHistoryItem {
-  id: string
-  fans: number | null
-  createdAt: string | null
-  rate1: number | null
-  rate7: number | null
-}
-
 const PAGE_SIZE = 10
 const SEO_DESCRIPTION_MAX = 120
 
@@ -43,7 +35,19 @@ const user = computed(() => session.value?.data?.user ?? null)
 const { data, pending, error, refresh } = useFetch<{ item: AuthorDetailItem | null }>(() => apiBase.value)
 // 排名和历史查得慢：页面先带着基本信息出来，这两块在浏览器端补上
 const { data: rankingData, status: rankingStatus } = useLazyFetch<{ item: AuthorRankingItem | null }>(() => `${apiBase.value}/ranking`, { server: false })
-const { data: historyData, status: historyStatus, error: historyError, refresh: refreshHistory } = useLazyFetch<{ items: AuthorHistoryItem[] }>(() => `${apiBase.value}/history`, { server: false })
+const {
+  items: history,
+  status: historyStatus,
+  error: historyError,
+  refresh: refreshHistory,
+  chartItems,
+  loadOlder,
+  loadAll,
+  hasOlder,
+  loadTrend,
+  isLoadingTrend,
+  hasOlderTrend,
+} = useAuthorHistory(apiBase)
 
 const author = computed(() => data.value?.item ?? null)
 const ranking = computed(() => rankingData.value?.item ?? null)
@@ -78,17 +82,60 @@ const stats = computed(() => {
   ]
 })
 
-const history = computed(() => historyData.value?.items ?? [])
+const toast = useAppToast()
+
+async function showTrend(): Promise<void> {
+  try {
+    await loadTrend()
+  }
+  catch (cause) {
+    toast.error('更早的走势加载失败', cause)
+  }
+}
+
+const { mode: chartMode, modes: chartModes } = useFansChartMode({ chartItems, hasOlderTrend, loadTrend: showTrend })
+// 放在页面上，切到折线再切回来仍然记得
+const isLogScale = ref(false)
+
 const page = ref(1)
 const pageCount = computed(() => Math.ceil(history.value.length / PAGE_SIZE))
 const pagedHistory = computed(() => history.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
-watch(history, () => {
+watch(mid, () => {
   page.value = 1
 })
+// 翻到已取明细的最后一页，接着取更早的一年
+watch(page, async (value) => {
+  if (value !== pageCount.value || !hasOlder.value) {
+    return
+  }
+  try {
+    await loadOlder()
+  }
+  catch (cause) {
+    toast.error('更早的历史加载失败', cause)
+  }
+})
 
-function downloadHistory(): void {
+const isDownloading = ref(false)
+async function downloadHistory(): Promise<void> {
+  isDownloading.value = true
+  try {
+    const items = await loadAll()
+    if (items) {
+      saveCsv(items)
+    }
+  }
+  catch (cause) {
+    toast.error('更早的历史加载失败', cause)
+  }
+  finally {
+    isDownloading.value = false
+  }
+}
+
+function saveCsv(items: AuthorHistoryItem[]): void {
   // 四列都是日期和数字，不含逗号引号，不用转义
-  const rows = history.value.map(item => [formatDateTime(item.createdAt, { fallback: '' }), item.fans ?? '', item.rate7 ?? '', item.rate1 ?? ''].join(','))
+  const rows = items.map(item => [formatDateTime(item.createdAt, { fallback: '' }), item.fans ?? '', item.rate7 ?? '', item.rate1 ?? ''].join(','))
   const blob = new Blob([['时间,粉丝,7日变化,1日变化', ...rows].join('\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -188,11 +235,15 @@ watch(author, (item) => {
       </div>
 
       <section class="section mt-6">
-        <div class="section-head">
+        <div class="section-head flex-wrap">
           <h2 class="section-title">
             粉丝历史
           </h2>
-          <RButton size="sm" :disabled="history.length === 0" @click="downloadHistory">
+          <RSegmented v-if="chartModes.length > 1" v-model="chartMode" :options="chartModes" label="图表类型" class="md:ml-auto max-md:order-last" />
+          <RButton v-if="hasOlderTrend" size="sm" :loading="isLoadingTrend" @click="showTrend">
+            查看全程
+          </RButton>
+          <RButton size="sm" :disabled="history.length === 0" :loading="isDownloading" @click="downloadHistory">
             <span class="i-jannchie-download" aria-hidden="true" />
             下载 CSV
           </RButton>
@@ -200,8 +251,9 @@ watch(author, (item) => {
         <AppEmptyState v-if="historyError && !isHistoryLoading" failed title="历史数据加载失败" @retry="refreshHistory()" />
         <AppEmptyState v-else-if="!isHistoryLoading && history.length === 0" icon="i-jannchie-chart-line" title="暂无历史数据" />
         <template v-else>
-          <BilibiliAuthorFansHistoryChart :items="history" :loading="isHistoryLoading" :height="260" />
-          <BilibiliAuthorFansHistoryHeatmap class="mt-6" :items="history" :loading="isHistoryLoading" />
+          <BilibiliAuthorFansCandleChart v-if="chartMode !== 'line' && !isHistoryLoading" :items="chartItems" :period="chartMode" v-model:log="isLogScale" :height="260" />
+          <BilibiliAuthorFansHistoryChart v-else :items="chartItems" :loading="isHistoryLoading" :height="260" />
+          <BilibiliAuthorFansHistoryHeatmap class="mt-6" :items="chartItems" :loading="isHistoryLoading" />
           <div class="mt-6 overflow-x-auto">
             <table class="table" :aria-busy="isHistoryLoading">
               <thead>
