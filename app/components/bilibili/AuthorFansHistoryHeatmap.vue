@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FansSample } from '~~/lib/fans-candles'
+import type { FansSample } from '~~/lib/fans-gains'
 import { vTooltip } from '@roku-ui/vue'
 import { computed } from 'vue'
 import { formatDateTimeFromDate } from '~~/lib/formatDateTime'

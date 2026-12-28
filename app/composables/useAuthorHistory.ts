@@ -1,4 +1,4 @@
-import type { FansSample } from '~~/lib/fans-candles'
+import type { FansSample } from '~~/lib/fans-gains'
 
 export interface AuthorHistoryItem {
   id: string

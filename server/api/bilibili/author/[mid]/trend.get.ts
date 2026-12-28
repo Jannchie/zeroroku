@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { getRouterParam } from 'h3'
 import { authorFansStatMaster } from '~~/drizzle/schema'
-import { CANDLE_EDGE_DAYS } from '~~/lib/fans-candles'
 import { db } from '~~/server/index'
 import { parseNumberOrNull, parseUnsignedBigInt, toIsoString } from '~~/server/utils/parsers'
 import { createSwrCache } from '~~/server/utils/swr-cache'
@@ -20,8 +19,8 @@ interface TrendRow extends Record<string, unknown> {
 const TREND_TTL_MS = 6 * 60 * 60_000
 const TREND_CACHE_SIZE = 500
 
-// 按月 K 和季 K 的格子边界分段，每段取头尾两条：
-// 边界上的粉丝数靠前后两条插值，只取一条的话，画出来的蜡烛有两成多方向是反的。
+// 每月从 1 日起分四段，每段取头尾两条：每月、每季的净增要用月初的粉丝数（lib/fans-gains.ts），
+// 月初靠前后两条插值，只取一条会差出好几天的涨跌。
 // 逐段走 (mid, created_at) 索引，一段读几个块，不用把几万条原始记录都读出来
 const loadTrend = createSwrCache<TrendPoint[]>(TREND_TTL_MS, async (key) => {
   const mid = BigInt(key)
@@ -34,7 +33,7 @@ const loadTrend = createSwrCache<TrendPoint[]>(TREND_TTL_MS, async (key) => {
       select (month + make_interval(days => day)) at time zone 'Asia/Shanghai' as edge
       from first
       cross join lateral generate_series(date_trunc('month', first.at), now() at time zone 'Asia/Shanghai', interval '1 month') as month
-      cross join unnest(array[${sql.raw(CANDLE_EDGE_DAYS.join(', '))}]) as day
+      cross join unnest(array[0, 7, 14, 21]) as day
     ),
     spans as (
       select edge as lower, coalesce(lead(edge) over (order by edge), 'infinity') as upper from edges

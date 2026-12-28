@@ -94,9 +94,6 @@ async function showTrend(): Promise<void> {
 }
 
 const { mode: chartMode, modes: chartModes } = useFansChartMode({ chartItems, hasOlderTrend, loadTrend: showTrend })
-// 放在页面上，切到折线再切回来仍然记得
-const isLogScale = ref(false)
-
 const page = ref(1)
 const pageCount = computed(() => Math.ceil(history.value.length / PAGE_SIZE))
 const pagedHistory = computed(() => history.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
@@ -251,7 +248,7 @@ watch(author, (item) => {
         <AppEmptyState v-if="historyError && !isHistoryLoading" failed title="历史数据加载失败" @retry="refreshHistory()" />
         <AppEmptyState v-else-if="!isHistoryLoading && history.length === 0" icon="i-jannchie-chart-line" title="暂无历史数据" />
         <template v-else>
-          <BilibiliAuthorFansCandleChart v-if="chartMode !== 'line' && !isHistoryLoading" :items="chartItems" :period="chartMode" v-model:log="isLogScale" :height="260" />
+          <BilibiliAuthorFansGainChart v-if="chartMode !== 'line' && !isHistoryLoading" :items="chartItems" :period="chartMode" :height="260" />
           <BilibiliAuthorFansHistoryChart v-else :items="chartItems" :loading="isHistoryLoading" :height="260" />
           <BilibiliAuthorFansHistoryHeatmap class="mt-6" :items="chartItems" :loading="isHistoryLoading" />
           <div class="mt-6 overflow-x-auto">

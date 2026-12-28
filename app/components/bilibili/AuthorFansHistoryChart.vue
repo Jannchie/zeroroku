@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type uPlot from 'uplot'
-import type { FansSample } from '~~/lib/fans-candles'
+import type { FansSample } from '~~/lib/fans-gains'
 import { useScheme } from '@roku-ui/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { formatDateTimeFromUnixSeconds } from '~~/lib/formatDateTime'
