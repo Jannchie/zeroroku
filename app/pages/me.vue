@@ -2,6 +2,7 @@
 import { RButton } from '@roku-ui/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { isAdminUid } from '~~/lib/admin'
 import { authClient } from '~~/lib/client'
 
 definePageMeta({
@@ -29,10 +30,11 @@ const canSaveName = computed(() => {
   return trimmed !== (user.value.name ?? '')
 })
 const route = useRoute()
-const meTabs = [
+const meTabs = computed(() => [
   { label: '资料', to: '/me' },
   { label: '安全', to: '/me/security' },
-] as const
+  ...(isAdminUid(user.value?.id) ? [{ label: '徽章发放', to: '/me/badges' }] : []),
+])
 const loginLink = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
 
 watch(

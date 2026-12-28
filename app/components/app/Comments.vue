@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { RButton, useAutosize } from '@roku-ui/vue'
+import { RButton, RTime, useAutosize } from '@roku-ui/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import type { BadgeKey } from '~~/lib/badges'
 import { buildLoginPath } from '~~/lib/auth-links'
 import { authClient } from '~~/lib/client'
 import { cardKey, type CommentCard, MAX_COMMENT_LENGTH } from '~~/lib/comment-cards'
-import { formatDateTime } from '~~/lib/formatDateTime'
 
 interface CommentReplyTo {
   uid: string | null
@@ -18,6 +18,7 @@ interface CommentItem {
   uid: string | null
   name: string | null
   avatar: string | null
+  badges: BadgeKey[]
   content: string | null
   replyTo: CommentReplyTo | null
   createdAt: string | null
@@ -59,10 +60,6 @@ const canSubmit = computed(() => {
   return commentDraft.value.trim().length > 0 && !isSubmitting.value
 })
 const loginLink = computed(() => buildLoginPath(route.fullPath || '/'))
-
-function formatDate(value: string | null): string {
-  return formatDateTime(value, { fallback: '--' })
-}
 
 function displayName(item: Pick<CommentItem, 'uid' | 'name'>): string {
   if (item.name && item.name.trim().length > 0) {
@@ -156,33 +153,35 @@ onMounted(() => {
           取消
         </RButton>
       </div>
-      <textarea
-        ref="draftInput"
-        v-model="commentDraft"
-        aria-label="评论内容"
-        :maxlength="MAX_COMMENT_LENGTH"
-        :disabled="isSubmitting"
-        rows="3"
-        class="input resize-none"
-        @keydown.ctrl.enter.prevent="submitComment"
-        @keydown.meta.enter.prevent="submitComment"
-      />
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <RButton
-            size="sm"
-            variant="ghost"
-            icon="i-jannchie-chart-line"
-            label="插入粉丝数据"
-            :pressed="isPickerOpen"
-            :disabled="isSubmitting"
-            @click="isPickerOpen = !isPickerOpen"
-          />
-          <span class="num text-xs text-text-3">{{ commentDraft.length }} / {{ MAX_COMMENT_LENGTH }}</span>
+      <div class="app-comments__composer">
+        <textarea
+          ref="draftInput"
+          v-model="commentDraft"
+          aria-label="评论内容"
+          :maxlength="MAX_COMMENT_LENGTH"
+          :disabled="isSubmitting"
+          rows="2"
+          class="input resize-none"
+          @keydown.ctrl.enter.prevent="submitComment"
+          @keydown.meta.enter.prevent="submitComment"
+        />
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <RButton
+              size="sm"
+              variant="ghost"
+              icon="i-jannchie-chart-line"
+              label="插入粉丝数据"
+              :pressed="isPickerOpen"
+              :disabled="isSubmitting"
+              @click="isPickerOpen = !isPickerOpen"
+            />
+            <span v-if="commentDraft.length > 0" class="num text-xs text-text-3">{{ commentDraft.length }} / {{ MAX_COMMENT_LENGTH }}</span>
+          </div>
+          <RButton type="submit" size="sm" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
+            发送
+          </RButton>
         </div>
-        <RButton type="submit" size="sm" variant="primary" :loading="isSubmitting" :disabled="!canSubmit">
-          发送
-        </RButton>
       </div>
       <AppCommentCardPicker v-if="isPickerOpen" @insert="insertCard" @close="isPickerOpen = false" />
     </form>
@@ -192,8 +191,8 @@ onMounted(() => {
     </p>
     <div class="app-comments__list">
       <template v-if="pending">
-        <div v-for="index in 6" :key="index" class="flex gap-3" aria-hidden="true">
-          <span class="skeleton h-6 w-6 shrink-0 rounded-full" />
+        <div v-for="index in 6" :key="index" class="flex gap-2.5" aria-hidden="true">
+          <span class="skeleton h-8 w-8 shrink-0 rounded-full" />
           <div class="grid flex-1 content-start gap-2 pt-1.5">
             <span class="skeleton h-3 w-20" />
             <span class="skeleton h-3 w-full" />
@@ -202,27 +201,30 @@ onMounted(() => {
       </template>
       <AppEmptyState v-else-if="error" failed title="评论加载失败" @retry="refresh()" />
       <AppEmptyState v-else-if="items.length === 0" icon="i-jannchie-chats" title="暂无评论" />
-      <article v-for="item in items" v-else :key="item.id" class="flex gap-3">
-        <AppAvatar :src="item.avatar" :name="displayName(item)" size="sm" />
-        <div class="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-          <div class="flex items-baseline justify-between gap-2 text-xs">
+      <article v-for="item in items" v-else :key="item.id" class="app-comment">
+        <AppAvatar :src="item.avatar" :name="displayName(item)" />
+        <div class="grid min-w-0 flex-1 gap-0.5">
+          <div class="flex items-center gap-1.5 text-xs">
             <span class="truncate font-medium text-text-2">{{ displayName(item) }}</span>
-            <time class="num shrink-0 text-text-3">{{ formatDate(item.createdAt) }}</time>
+            <AppBadges :keys="item.badges" compact />
+            <span class="app-comment__meta">
+              <RTime v-if="item.createdAt" :value="item.createdAt" locale="zh-CN" short class="app-comment__time" />
+              <button
+                v-if="isLoggedIn"
+                type="button"
+                class="app-comment__reply"
+                :aria-label="`回复 ${displayName(item)}`"
+                :disabled="isSubmitting"
+                @click="startReply(item)"
+              >
+                回复
+              </button>
+            </span>
           </div>
           <p v-if="item.replyTo" class="m-0 truncate text-xs text-text-3">
             回复 {{ displayName(item.replyTo) }}：{{ item.replyTo.content }}
           </p>
           <AppCommentContent :content="item.content || '--'" :cards="cards" />
-          <button
-            v-if="isLoggedIn"
-            type="button"
-            class="app-comments__reply"
-            :aria-label="`回复 ${displayName(item)}`"
-            :disabled="isSubmitting"
-            @click="startReply(item)"
-          >
-            回复
-          </button>
         </div>
       </article>
     </div>
@@ -231,10 +233,26 @@ onMounted(() => {
 
 <style>
 .app-comments { display: flex; flex-direction: column; gap: 0.75rem; }
-.app-comments__list { display: flex; flex-direction: column; gap: 1.25rem; }
-.app-comments__reply { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 0.75rem; color: var(--text-3); cursor: pointer; }
-.app-comments__reply:hover { color: var(--text); }
-.app-comments__reserve { display: none; height: 7rem; }
+.app-comments__list { display: flex; flex-direction: column; gap: 1.125rem; }
+.app-comments__reserve { display: none; height: 5.5rem; }
+
+/* 输入框和工具条是一整块，聚焦时一起亮 */
+.app-comments__composer { padding: 0.25rem; border-radius: var(--radius-lg); background: var(--fill); }
+.app-comments__composer:has(> .input:focus) { box-shadow: var(--focus-ring); }
+.app-comments__composer > .input, .app-comments__composer > .input:hover, .app-comments__composer > .input:focus { background: none; box-shadow: none; }
+
+/* 头像和「名字 + 一行正文」等高。评论大多只有几个字，回复按钮不另占一行：能悬停时替换掉时间，触屏上排在时间后面 */
+.app-comment { display: flex; gap: 0.625rem; }
+.app-comment__meta { display: flex; flex-shrink: 0; gap: 0.5rem; margin-left: auto; color: var(--text-3); }
+.app-comment__reply { padding: 0; border: 0; background: none; font: inherit; color: var(--text-3); cursor: pointer; }
+.app-comment__reply:hover { color: var(--text); }
+@media (hover: hover) {
+  .app-comment__meta { display: grid; justify-items: end; }
+  .app-comment__meta > * { grid-area: 1 / 1; }
+  .app-comment__reply { opacity: 0; }
+  .app-comment:hover .app-comment__reply, .app-comment__reply:focus-visible { opacity: 1; }
+  .app-comment:hover .app-comment__time:not(:only-child), .app-comment__meta:has(.app-comment__reply:focus-visible) .app-comment__time { opacity: 0; }
+}
 :root[data-authed] .app-comments__guest { display: none; }
 :root[data-authed] .app-comments__reserve { display: block; }
 

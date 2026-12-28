@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
+import type { BadgeKey } from '~~/lib/badges'
 import { authClient } from '~~/lib/client'
 import { buildVerificationCallbackUrl } from '~~/lib/auth-links'
 import { formatDateTime } from '~~/lib/formatDateTime'
@@ -14,6 +15,8 @@ useSeoMeta({
 
 const session = authClient.useSession()
 const user = computed(() => session.value?.data?.user ?? null)
+const { data: badgeData } = useFetch<{ badges: BadgeKey[] }>('/api/user/badges')
+const badges = computed(() => badgeData.value?.badges ?? [])
 const resendError = ref<string | null>(null)
 const resendSuccess = ref<string | null>(null)
 const isSendingVerification = ref(false)
@@ -68,6 +71,10 @@ async function resendVerificationEmail(): Promise<void> {
         <span class="stat__label">积分 · <NuxtLink to="/credits" class="text-link">规则</NuxtLink></span>
         <span class="stat__value">{{ formatCount(user.credit) }}</span>
       </div>
+    </div>
+    <div v-if="badges.length > 0" class="form-row">
+      <span>徽章</span>
+      <AppBadges :keys="badges" />
     </div>
     <div class="form-row">
       <span>邮箱验证</span>

@@ -71,6 +71,13 @@
       "when": 1798200000000,
       "tag": "0009_visit-records-created-at-mid-index",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798416000000,
+      "tag": "0010_user-badges",
+      "breakpoints": true
     }
   ]
 }

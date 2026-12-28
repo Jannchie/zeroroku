@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { BADGE_QQ_GROUP } from '~~/lib/badges'
 
 // 赞助者名单：右栏和 /sponsors 页共用，数据也共用同一个 key
 interface SponsorItem {
@@ -30,6 +31,9 @@ const actions = [
         <span class="i-jannchie-arrow-up-right" aria-hidden="true" />
       </a>
     </div>
+    <p class="m-0 text-xs text-text-3">
+      赞助者可加 QQ 群 <span class="num text-text-2 select-all">{{ BADGE_QQ_GROUP }}</span> 联系站长，凭赞助记录领取赞助者标识徽章。
+    </p>
     <div class="app-sponsors__list">
       <div v-if="pending" class="grid gap-4 py-2" aria-hidden="true">
         <span v-for="index in 10" :key="index" class="skeleton h-3" />

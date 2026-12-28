@@ -1,9 +1,11 @@
 import { sql } from 'drizzle-orm'
 import { getQuery } from 'h3'
 import { comments } from '~~/drizzle/schema'
+import type { BadgeKey } from '~~/lib/badges'
 import type { CommentCard } from '~~/lib/comment-cards'
 import { user } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
+import { loadBadges } from '~~/server/utils/badges'
 import { loadCommentCards } from '~~/server/utils/comment-cards'
 import { parseNumberOrZero } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
@@ -19,6 +21,7 @@ interface CommentItem {
   uid: string | null
   name: string | null
   avatar: string | null
+  badges: BadgeKey[]
   content: string | null
   replyTo: CommentReplyTo | null
   createdAt: string | null
@@ -117,10 +120,8 @@ function formatTimestamp(value: string | Date | null | undefined): string | null
   if (!value) {
     return null
   }
-  if (value instanceof Date) {
-    return value.toISOString()
-  }
-  return value
+  // 驱动给的是 PG 的写法，Safari 的 Date 不认，统一成 ISO
+  return new Date(value).toISOString()
 }
 
 function buildDedupeKey(row: CommentRow): string {
@@ -186,6 +187,7 @@ export default defineEventHandler(async (event): Promise<CommentsResponse> => {
       uid: toText(row.uid),
       name: row.name,
       avatar: row.avatar,
+      badges: [],
       content: row.content,
       replyTo: row.reply_id
         ? { uid: row.reply_uid, name: row.reply_name, content: row.reply_content }
@@ -199,11 +201,20 @@ export default defineEventHandler(async (event): Promise<CommentsResponse> => {
     }
   }
 
-  // 卡片查不出来时评论照常显示，正文里保留原文
-  const cards = await loadCommentCards(items.map(item => item.content)).catch((error) => {
-    console.error('Failed to load comment cards.', error)
-    return []
-  })
+  // 卡片或徽章查不出来时评论照常显示：正文里保留原文，名字下不显示徽章
+  const [cards, badges] = await Promise.all([
+    loadCommentCards(items.map(item => item.content)).catch((error) => {
+      console.error('Failed to load comment cards.', error)
+      return []
+    }),
+    loadBadges(items.flatMap(item => item.uid ? [Number(item.uid)] : [])).catch((error) => {
+      console.error('Failed to load comment badges.', error)
+      return new Map<number, BadgeKey[]>()
+    }),
+  ])
+  for (const item of items) {
+    item.badges = badges.get(Number(item.uid)) ?? []
+  }
 
   return { path, total, items, cards }
 })

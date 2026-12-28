@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { bigint, bigserial, boolean, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, bigserial, boolean, index, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 
 // better-auth runs with `generateId: 'serial'` so that `user.id` can stay a
 // bigserial column. That setting disables id generation for every model, so the
@@ -44,6 +44,18 @@ export const sponsors = pgTable('sponsors', {
 }, table => [
   uniqueIndex('idx_sponsors_order_id').on(table.orderId),
   index('idx_sponsors_sponsored_at').on(table.sponsoredAt),
+])
+
+// 人工发放的徽章，key 见 lib/badges.ts
+export const userBadges = pgTable('user_badges', {
+  userId: bigint('user_id', { mode: 'number' })
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  badge: text('badge').notNull(),
+  grantedAt: timestamp('granted_at', { withTimezone: true }).defaultNow().notNull(),
+  note: text('note'),
+}, table => [
+  primaryKey({ columns: [table.userId, table.badge] }),
 ])
 
 export const session = pgTable('session', {
