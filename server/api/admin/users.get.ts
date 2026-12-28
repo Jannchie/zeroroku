@@ -6,7 +6,7 @@ import { db } from '~~/server/index'
 import { requireAdmin } from '~~/server/utils/admin'
 import { loadBadges } from '~~/server/utils/badges'
 
-export interface AdminUser {
+interface AdminUser {
   id: number
   name: string
   image: string | null

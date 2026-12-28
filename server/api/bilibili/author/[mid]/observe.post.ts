@@ -5,7 +5,7 @@ import { auth } from '~~/lib/auth'
 import { type CreditChange, OBSERVE_COST, OBSERVE_EXP } from '~~/lib/credit'
 import { db } from '~~/server/index'
 import { applyCreditChange } from '~~/server/utils/credit'
-import { parseUnsignedBigInt } from '~~/server/utils/parsers'
+import { parseUnsignedBigInt, parseUserId } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
 interface ObserveResponse {
@@ -13,19 +13,6 @@ interface ObserveResponse {
   creditChange: CreditChange
 }
 
-
-function parseUserId(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
-    return value
-  }
-  if (typeof value === 'string' && /^\d+$/.test(value)) {
-    const parsed = Number(value)
-    if (Number.isSafeInteger(parsed) && parsed > 0) {
-      return parsed
-    }
-  }
-  return null
-}
 
 export default defineEventHandler(async (event): Promise<ObserveResponse> => {
   const session = await auth.api.getSession({

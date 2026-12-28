@@ -10,6 +10,7 @@ import { COMMENT_COST, COMMENT_EXP, type CreditChange } from '~~/lib/credit'
 import { chinaDate } from '~~/lib/china-date'
 import { listCommentCards, MAX_COMMENT_CARDS, MAX_COMMENT_LENGTH, normalizeCommentCards } from '~~/lib/comment-cards'
 import { applyCreditChange } from '~~/server/utils/credit'
+import { parseUserId } from '~~/server/utils/parsers'
 
 interface CreateCommentBody {
   path?: unknown
@@ -83,19 +84,6 @@ function normalizeId(value: unknown): string | null {
     return null
   }
   return trimmed
-}
-
-function parseUserId(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
-    return value
-  }
-  if (typeof value === 'string' && /^\d+$/.test(value)) {
-    const parsed = Number(value)
-    if (Number.isSafeInteger(parsed) && parsed > 0) {
-      return parsed
-    }
-  }
-  return null
 }
 
 function getTableIdentifier(table: AnyPgTable) {

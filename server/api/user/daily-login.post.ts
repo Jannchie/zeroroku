@@ -6,6 +6,7 @@ import { db } from '~~/server/index'
 import { chinaDate } from '~~/lib/china-date'
 import { type CreditChange, DAILY_EXP, DAILY_RESET_HOUR, DAILY_REWARD } from '~~/lib/credit'
 import { applyCreditChange } from '~~/server/utils/credit'
+import { parseUserId } from '~~/server/utils/parsers'
 
 interface DailyLoginResponse {
   dayKey: string
@@ -20,19 +21,6 @@ function getRewardDayKey(date: Date): string {
 
 function getRewardDayStart(dayKey: string): Date {
   return new Date(`${dayKey}T${String(DAILY_RESET_HOUR).padStart(2, '0')}:00:00+08:00`)
-}
-
-function parseUserId(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
-    return value
-  }
-  if (typeof value === 'string' && /^\d+$/.test(value)) {
-    const parsed = Number(value)
-    if (Number.isSafeInteger(parsed) && parsed > 0) {
-      return parsed
-    }
-  }
-  return null
 }
 
 export default defineEventHandler(async (event): Promise<DailyLoginResponse> => {

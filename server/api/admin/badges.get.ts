@@ -3,7 +3,7 @@ import { user, userBadges } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
 import { requireAdmin } from '~~/server/utils/admin'
 
-export interface BadgeGrant {
+interface BadgeGrant {
   userId: number
   name: string
   badge: string

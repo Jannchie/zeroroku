@@ -54,3 +54,17 @@ export function toText(value: string | number | null): string {
   }
   return String(value)
 }
+
+/** 数据库时间统一成 ISO：驱动给的是 PG 的写法，Safari 的 Date 不认 */
+export function toIsoString(value: string | Date): string {
+  return new Date(value).toISOString()
+}
+
+/** 会话或请求里的用户 ID，不是正整数时为 null */
+export function parseUserId(value: unknown): number | null {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) {
+    return null
+  }
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+}

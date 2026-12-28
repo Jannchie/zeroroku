@@ -7,7 +7,7 @@ import { user } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
 import { loadBadges } from '~~/server/utils/badges'
 import { loadCommentCards } from '~~/server/utils/comment-cards'
-import { parseNumberOrZero } from '~~/server/utils/parsers'
+import { parseNumberOrZero, toIsoString } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
 interface CommentReplyTo {
@@ -117,11 +117,7 @@ function toText(value: string | number | null): string | null {
 }
 
 function formatTimestamp(value: string | Date | null | undefined): string | null {
-  if (!value) {
-    return null
-  }
-  // 驱动给的是 PG 的写法，Safari 的 Date 不认，统一成 ISO
-  return new Date(value).toISOString()
+  return value ? toIsoString(value) : null
 }
 
 function buildDedupeKey(row: CommentRow): string {
