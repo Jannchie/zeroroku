@@ -251,7 +251,8 @@ onMounted(() => {
   .app-comment__meta > * { grid-area: 1 / 1; }
   .app-comment__reply { opacity: 0; }
   .app-comment:hover .app-comment__reply, .app-comment__reply:focus-visible { opacity: 1; }
-  .app-comment:hover .app-comment__time:not(:only-child), .app-comment__meta:has(.app-comment__reply:focus-visible) .app-comment__time { opacity: 0; }
+  /* 时间不能只调成全透明：那样它会叠到按钮上面，把点击接走 */
+  .app-comment:hover .app-comment__time:not(:only-child), .app-comment__meta:has(.app-comment__reply:focus-visible) .app-comment__time { visibility: hidden; }
 }
 :root[data-authed] .app-comments__guest { display: none; }
 :root[data-authed] .app-comments__reserve { display: block; }
