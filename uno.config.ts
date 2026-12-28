@@ -4,6 +4,8 @@ import { defineConfig, presetWind4 } from 'unocss'
 
 export default defineConfig({
   presets: [presetRoku(), presetWind4()],
+  // 涨跌色在 app.css 里定义，用作 text-trend-up、text-trend-down
+  theme: { colors: { trend: { up: 'var(--trend-up)', down: 'var(--trend-down)' } } },
   // navigation.ts 里也写着图标类名
   content: { pipeline: { include: [/\.(vue|ts)($|\?)/] } },
 })

@@ -37,10 +37,10 @@ const rules = [
               {{ rule.hint }}
             </div>
           </td>
-          <td class="table__num" :class="{ 'text-success': rule.credit > 0 }">
+          <td class="table__num" :class="{ 'text-trend-up': rule.credit > 0 }">
             {{ formatDelta(rule.credit) }}
           </td>
-          <td class="table__num text-success">
+          <td class="table__num text-trend-up">
             {{ formatDelta(rule.exp) }}
           </td>
         </tr>

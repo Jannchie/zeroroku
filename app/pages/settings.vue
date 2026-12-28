@@ -7,13 +7,18 @@ useSeoMeta({ title: '设置' })
 
 const { mode } = useScheme()
 const { showSponsorsSidebar, setShowSponsorsSidebar } = useSponsorSidebar()
-const { navCollapsed, panelOpen, setNavCollapsed, setPanelOpen } = useAppShell()
+const { navCollapsed, panelOpen, trendGreenUp, setNavCollapsed, setPanelOpen, setTrendGreenUp } = useAppShell()
 
 const schemeOptions: SegmentedOption<SchemeMode>[] = [
   { value: 'system', label: '跟随系统' },
   { value: 'light', label: '日间' },
   { value: 'dark', label: '夜间' },
 ]
+
+const trendOptions = [
+  { value: 'red-up', label: '红涨绿跌' },
+  { value: 'green-up', label: '绿涨红跌' },
+] as const
 
 // 当前主题和按键写法要到浏览器里才知道
 const isMounted = ref(false)
@@ -27,6 +32,11 @@ const schemeModel = computed({
       mode.value = value
     }
   },
+})
+
+const trendModel = computed<typeof trendOptions[number]['value'] | null>({
+  get: () => (trendGreenUp.value ? 'green-up' : 'red-up'),
+  set: value => setTrendGreenUp(value === 'green-up'),
 })
 
 const collapseModel = computed({ get: () => navCollapsed.value, set: setNavCollapsed })
@@ -48,6 +58,10 @@ const shortcuts = [
       <div class="form-row">
         <span>主题</span>
         <RSegmented v-model="schemeModel" :options="schemeOptions" label="主题" size="sm" />
+      </div>
+      <div class="form-row">
+        <span>涨跌颜色</span>
+        <RSegmented v-model="trendModel" :options="trendOptions" label="涨跌颜色" size="sm" />
       </div>
       <!-- 侧栏和停靠的评论栏只在宽屏上有 -->
       <label class="form-row max-md:hidden">

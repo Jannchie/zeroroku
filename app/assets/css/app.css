@@ -6,6 +6,10 @@
   --page-gutter: max(var(--page-pad), calc((100% - var(--page-max)) / 2));
 }
 
+/* 涨跌色，和表示成功、失败的状态色分开：默认红涨绿跌，设置里可以反过来（useAppShell 写 data-trend） */
+:root { --trend-up: var(--danger); --trend-down: var(--success); }
+:root[data-trend='green-up'] { --trend-up: var(--success); --trend-down: var(--danger); }
+
 /* 标题、工具栏、正文、页脚共用同一条左右边 */
 .app-page > :is(.page-top, .page-body, .app-footer) { padding-inline: var(--page-gutter); }
 .app-page > .page-top > :is(.page-header, .page-toolbar) { padding-inline: 0; }

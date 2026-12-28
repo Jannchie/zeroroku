@@ -267,11 +267,11 @@ const gridStyle = computed(() => ({ '--weeks': calendarData.value.weeks }))
 
 <style>
 .heatmap__grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); gap: 2px; }
-/* 涨用成功色、跌用危险色，四档深浅，和数字的涨跌着色一致 */
+/* 四档深浅，和数字的涨跌着色一致 */
 .heatmap__cell { display: block; width: 100%; aspect-ratio: 1; border-radius: 2px; background: var(--fill); }
 .heatmap__cell:not(.heatmap__grid > *) { width: 0.625rem; }
-.heatmap__cell[data-sign='pos'] { --heat: var(--success); }
-.heatmap__cell[data-sign='neg'] { --heat: var(--danger); }
+.heatmap__cell[data-sign='pos'] { --heat: var(--trend-up); }
+.heatmap__cell[data-sign='neg'] { --heat: var(--trend-down); }
 .heatmap__cell[data-level='1'] { background: color-mix(in srgb, var(--heat) 22%, var(--surface)); }
 .heatmap__cell[data-level='2'] { background: color-mix(in srgb, var(--heat) 42%, var(--surface)); }
 .heatmap__cell[data-level='3'] { background: color-mix(in srgb, var(--heat) 65%, var(--surface)); }

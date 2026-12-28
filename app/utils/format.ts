@@ -18,10 +18,10 @@ export function formatYuan(value: number | null | undefined): string {
   return isNumber(value) ? `¥${countFormatter.format(value)}` : '--'
 }
 
-/** 涨绿跌红，持平和缺值不着色 */
+/** 涨跌着色，哪边红哪边绿由设置决定；持平和缺值不着色 */
 export function trendClass(value: number | null | undefined): string {
   if (!isNumber(value) || value === 0) {
     return ''
   }
-  return value > 0 ? 'text-success' : 'text-danger'
+  return value > 0 ? 'text-trend-up' : 'text-trend-down'
 }
