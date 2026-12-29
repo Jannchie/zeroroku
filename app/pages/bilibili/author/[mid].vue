@@ -304,6 +304,8 @@ watch(author, (item) => {
         </template>
       </section>
 
+      <BilibiliAuthorTopFollowers :mid="mid" />
+      <BilibiliAuthorConnection :mid="mid" />
       <BilibiliAuthorLiveIncome v-if="liveRoomId" :key="mid" :mid="mid" :room-id="liveRoomId" />
     </template>
   </AppPage>

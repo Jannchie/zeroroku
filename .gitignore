@@ -14,6 +14,7 @@ logs
 *.log
 audit
 blocked-ips.txt
+/data
 !server/api/logs/
 !server/api/logs/**
 

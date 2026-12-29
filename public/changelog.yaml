@@ -1,4 +1,12 @@
 changelog:
+  - version: 0.9.4
+    date: 2026-12-29
+    summary: UP 主页新增「关注 TA 的 UP 主」和互关距离
+    entries:
+      - type: 新增
+        text: UP 主页列出关注 TA 的 UP 主里粉丝最多的二十位。
+      - type: 新增
+        text: UP 主页可以查与另一位 UP 主的互关距离：互关是 1 度，隔一个人是 2 度，并列出中间经过谁。只收录粉丝过万且公开关注列表的 UP 主。
   - version: 0.9.3
     date: 2026-12-28
     summary: UP 主粉丝历史可以按周、月、季看净增，涨跌颜色可以设置
