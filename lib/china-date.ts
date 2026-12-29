@@ -1,4 +1,4 @@
-const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
+export const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
 
 /** 北京时间的日期，YYYY-MM-DD */
 export function chinaDate(date: Date = new Date()): string {

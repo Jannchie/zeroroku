@@ -1,5 +1,6 @@
+import { CHINA_OFFSET_MS } from './china-date'
+
 const DAY_MS = 86_400_000
-const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000
 // 最近这么多个周期里大半算得出净增，才提供这种周期
 const RECENT_PERIODS = { week: 52, month: 24, quarter: 12 }
 const MIN_RECENT_SHARE = 0.6
@@ -99,9 +100,9 @@ function createLookup(points: readonly FansPoint[]) {
 
 /**
  * 每个周期的粉丝净增，从早到晚。周期首尾附近没有采样时算不准，不返回。
- * 采样够密的周期再分出爆发：某天的涨跌远远偏离前后一个月的常态，超出常态的部分算爆发。
+ * 采样够密的周期再分出爆发（较慢，用不到时关掉 withBurst）：某天的涨跌远远偏离前后一个月的常态，超出常态的部分算爆发。
  */
-export function buildFansGains(points: readonly FansPoint[], period: GainPeriod): FansGain[] {
+export function buildFansGains(points: readonly FansPoint[], period: GainPeriod, withBurst = true): FansGain[] {
   const first = points[0]
   const latest = points.at(-1)
   if (!first || !latest || first === latest) {
@@ -135,7 +136,7 @@ export function buildFansGains(points: readonly FansPoint[], period: GainPeriod)
       continue
     }
     const days = Array.from({ length: Math.ceil(end) - Math.floor(start) }, (_, offset) => Math.floor(start) + offset)
-    const isDaily = days.filter(day => sampledDays.has(day)).length >= days.length * MIN_DAILY_SHARE
+    const isDaily = withBurst && days.filter(day => sampledDays.has(day)).length >= days.length * MIN_DAILY_SHARE
     const burst = isDaily
       ? days.map(day => day - firstDay).filter(day => day >= 0 && day < daily.length).reduce((sum, day) => sum + burstOn(day), 0)
       : null
@@ -154,7 +155,7 @@ export function listGainPeriods(samples: readonly FansSample[]): GainPeriod[] {
     const latest = periodIndex(points.at(-1)!.day, period)
     const from = Math.max(latest - RECENT_PERIODS[period] + 1, periodIndex(points[0]!.day, period))
     const recentStart = periodStart(from, period)
-    const recent = buildFansGains(points.filter(item => item.day >= recentStart - 31), period).filter(item => item.end > recentStart).length
+    const recent = buildFansGains(points.filter(item => item.day >= recentStart - 31), period, false).filter(item => item.end > recentStart).length
     return recent >= MIN_BARS && recent >= (latest - from + 1) * MIN_RECENT_SHARE
   })
 }
