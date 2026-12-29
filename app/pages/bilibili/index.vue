@@ -154,14 +154,7 @@ async function observeAuthor(): Promise<void> {
             最近访问
           </h2>
         </div>
-        <ul class="visit-top">
-          <li v-for="item in recentAuthors" :key="item.mid" class="list-row relative">
-            <AppAvatar :src="item.face" :name="authorName(item)" />
-            <NuxtLink :to="authorLink(item.mid)" class="list-row__title row-link min-w-0">
-              {{ authorName(item) }}
-            </NuxtLink>
-          </li>
-        </ul>
+        <BilibiliAuthorGrid :items="recentAuthors" />
       </section>
     </ClientOnly>
 

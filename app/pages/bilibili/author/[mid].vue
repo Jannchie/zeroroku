@@ -97,9 +97,6 @@ const { mode: chartMode, modes: chartModes } = useFansChartMode({ chartItems, ha
 const page = ref(1)
 const pageCount = computed(() => Math.ceil(history.value.length / PAGE_SIZE))
 const pagedHistory = computed(() => history.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
-watch(mid, () => {
-  page.value = 1
-})
 // 翻到已取明细的最后一页，接着取更早的一年
 watch(page, async (value) => {
   if (value !== pageCount.value || !hasOlder.value) {

@@ -27,7 +27,7 @@ export function useFansChartMode(options: {
   ])
 
   const picked = ref<ChartMode>('line')
-  // 换到另一位 UP 主时，选中的周期可能没有了
+  // 取到全程数据后，能选的周期可能变了
   const mode = computed<ChartMode>({
     get: () => (modes.value.some(item => item.value === picked.value) ? picked.value : 'line'),
     set: (value) => {
