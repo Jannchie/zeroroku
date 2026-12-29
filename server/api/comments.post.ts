@@ -1,7 +1,4 @@
-import type { AnyPgTable } from 'drizzle-orm/pg-core'
-
 import { sql } from 'drizzle-orm'
-import { getTableConfig } from 'drizzle-orm/pg-core'
 import { createError, readBody } from 'h3'
 import { comments } from '~~/drizzle/schema'
 import { auth } from '~~/lib/auth'
@@ -11,6 +8,7 @@ import { chinaDate } from '~~/lib/china-date'
 import { listCommentCards, MAX_COMMENT_CARDS, MAX_COMMENT_LENGTH, normalizeCommentCards } from '~~/lib/comment-cards'
 import { applyCreditChange } from '~~/server/utils/credit'
 import { parseUserId } from '~~/server/utils/parsers'
+import { getTableIdentifier } from '~~/server/utils/table'
 
 interface CreateCommentBody {
   path?: unknown
@@ -84,12 +82,6 @@ function normalizeId(value: unknown): string | null {
     return null
   }
   return trimmed
-}
-
-function getTableIdentifier(table: AnyPgTable) {
-  const config = getTableConfig(table)
-  const schemaName = config.schema ?? 'public'
-  return sql`${sql.identifier(schemaName)}.${sql.identifier(config.name)}`
 }
 
 export default defineEventHandler(async (event): Promise<{ ok: boolean, id: string, creditChange: CreditChange }> => {

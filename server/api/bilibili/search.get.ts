@@ -2,25 +2,12 @@ import { sql } from 'drizzle-orm'
 import { getQuery } from 'h3'
 import { authorInfoMaster, authorLatestFans } from '~~/drizzle/schema'
 import { db } from '~~/server/index'
-import { parseNumberOrZero, parsePositiveInt, parseUnsignedBigInt, toText } from '~~/server/utils/parsers'
+import { type AuthorItem, type AuthorItemRow, toAuthorItem } from '~~/server/utils/author-item'
+import { parsePositiveInt, parseUnsignedBigInt } from '~~/server/utils/parsers'
 import { getTableIdentifier } from '~~/server/utils/table'
 
-interface AuthorSearchItem {
-  mid: string
-  name: string | null
-  face: string | null
-  fans: number
-}
-
 interface AuthorSearchResponse {
-  items: AuthorSearchItem[]
-}
-
-interface AuthorSearchRow extends Record<string, unknown> {
-  mid: string | number | null
-  name: string | null
-  face: string | null
-  fans: string | number | null
+  items: AuthorItem[]
 }
 
 const MAX_SEARCH_LIMIT = 20
@@ -61,15 +48,6 @@ function escapeLike(value: string): string {
   return value.replaceAll(/[\\%_]/g, String.raw`\$&`)
 }
 
-function toItem(row: AuthorSearchRow): AuthorSearchItem {
-  return {
-    mid: toText(row.mid),
-    name: row.name,
-    face: row.face,
-    fans: parseNumberOrZero(row.fans),
-  }
-}
-
 // 全表查询共用的列与关联：UP 主信息 + 最新粉丝数
 function selectAuthors() {
   const infoTable = getTableIdentifier(authorInfoMaster)
@@ -81,17 +59,17 @@ function selectAuthors() {
   `
 }
 
-async function searchByMid(mid: bigint): Promise<AuthorSearchItem[]> {
-  const result = await db.execute<AuthorSearchRow>(sql`${selectAuthors()} where i.mid = ${mid}`)
-  return result.rows.map(toItem)
+async function searchByMid(mid: bigint): Promise<AuthorItem[]> {
+  const result = await db.execute<AuthorItemRow>(sql`${selectAuthors()} where i.mid = ${mid}`)
+  return result.rows.map(toAuthorItem)
 }
 
 // author_search_mv：粉丝数 >= 1000 的 UP 主（mid, name, face, fans），每天刷新。
 // name_grams(name) 是单字 + 二元组数组上的 GIN 索引，让 1~2 个字的关键词也能走索引做子串匹配。
 // 打分 = 匹配度 × log(粉丝数)：完全同名 1.0；包含关键词 0.5 + 0.1 × 关键词占名字的比例；仅模糊相似 similarity × 0.4。
-async function searchPopular(keyword: string, limit: number): Promise<AuthorSearchItem[]> {
+async function searchPopular(keyword: string, limit: number): Promise<AuthorItem[]> {
   const pattern = `%${escapeLike(keyword.toLowerCase())}%`
-  const result = await db.execute<AuthorSearchRow>(sql`
+  const result = await db.execute<AuthorItemRow>(sql`
     with substring_hits as (
       select mid, name, face, fans
       from author_search_mv
@@ -124,13 +102,13 @@ async function searchPopular(keyword: string, limit: number): Promise<AuthorSear
       fans desc
     limit ${limit}
   `)
-  return result.rows.map(toItem)
+  return result.rows.map(toAuthorItem)
 }
 
 // 兜底：在粉丝数 < 1000 的 UP 主里做三元组模糊匹配（>= 1000 的已由 author_search_mv 覆盖）。
 // 较慢（需扫 100 个分区），只在热门结果不足时使用。
-async function searchAll(keyword: string, limit: number): Promise<AuthorSearchItem[]> {
-  const result = await db.execute<AuthorSearchRow>(sql`
+async function searchAll(keyword: string, limit: number): Promise<AuthorItem[]> {
+  const result = await db.execute<AuthorItemRow>(sql`
     ${selectAuthors()}
     where i.name % ${keyword}
       and (f.fans is null or f.fans < ${POPULAR_MIN_FANS})
@@ -140,7 +118,7 @@ async function searchAll(keyword: string, limit: number): Promise<AuthorSearchIt
       f.fans desc nulls last
     limit ${limit}
   `)
-  return result.rows.map(toItem)
+  return result.rows.map(toAuthorItem)
 }
 
 export default defineEventHandler(async (event): Promise<AuthorSearchResponse> => {
