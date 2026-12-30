@@ -21,8 +21,8 @@ importers:
         specifier: ^4.0.2
         version: 4.0.2(1342e3a5fce3ca30892c4745c6e94b0d)
       '@roku-ui/vue':
-        specifier: 1.0.0-alpha.20
-        version: 1.0.0-alpha.20(@jannchie/iconify-json@0.22.0)(unocss@66.6.7(@unocss/webpack@66.6.7(webpack@5.101.3))(vite@7.3.1(@types/node@25.5.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(tsx@4.21.0)(yaml@2.8.3)))(vue@3.5.30(typescript@5.9.2))
+        specifier: 1.0.0-alpha.22
+        version: 1.0.0-alpha.22(@jannchie/iconify-json@0.22.0)(unocss@66.6.7(@unocss/webpack@66.6.7(webpack@5.101.3))(vite@7.3.1(@types/node@25.5.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(tsx@4.21.0)(yaml@2.8.3)))(vue@3.5.30(typescript@5.9.2))
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -2257,8 +2257,8 @@ packages:
     resolution: {integrity: sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw==}
     engines: {node: '>= 10'}
 
-  '@roku-ui/vue@1.0.0-alpha.20':
-    resolution: {integrity: sha512-z/FqZieA7Ijwe7EyTNcACArgly344qeWtitDG4XnH1MsaKY0vr+ZyBcsNtyEQnbIpc2lNeHCPx03h0hgoJMVwQ==}
+  '@roku-ui/vue@1.0.0-alpha.22':
+    resolution: {integrity: sha512-XeIVNuXNdOAWKiw2Y+tKGfvaiDB+1kdvc4RsR+De9cK5OYqye3fmlAO7B+Stukm9BPtJqQVUf7PQws9/rKWv7w==}
     hasBin: true
     peerDependencies:
       '@jannchie/iconify-json': '>=0.21.0'
@@ -7976,7 +7976,7 @@ snapshots:
   '@resvg/resvg-wasm@2.6.2':
     optional: true
 
-  '@roku-ui/vue@1.0.0-alpha.20(@jannchie/iconify-json@0.22.0)(unocss@66.6.7(@unocss/webpack@66.6.7(webpack@5.101.3))(vite@7.3.1(@types/node@25.5.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(tsx@4.21.0)(yaml@2.8.3)))(vue@3.5.30(typescript@5.9.2))':
+  '@roku-ui/vue@1.0.0-alpha.22(@jannchie/iconify-json@0.22.0)(unocss@66.6.7(@unocss/webpack@66.6.7(webpack@5.101.3))(vite@7.3.1(@types/node@25.5.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(tsx@4.21.0)(yaml@2.8.3)))(vue@3.5.30(typescript@5.9.2))':
     dependencies:
       vue: 3.5.30(typescript@5.9.2)
     optionalDependencies:
