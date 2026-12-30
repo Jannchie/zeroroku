@@ -1,4 +1,3 @@
-import Table from 'cli-table3'
 import { Client } from 'pg'
 import 'dotenv/config'
 
@@ -139,17 +138,7 @@ async function main(): Promise<void> {
       return
     }
 
-    const table = new Table({
-      head: ['Rank', 'MID', 'Fans', 'Name'],
-      colAligns: ['right', 'right', 'right', 'left'],
-      style: { head: [], border: [] },
-    })
-
-    for (const row of rows) {
-      table.push([row.rank, row.mid, row.fans, row.name])
-    }
-
-    console.log(table.toString())
+    console.table(rows)
   }
   finally {
     await client.end()

@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
       },
       headers: event.headers,
       request: toWebRequest(event),
+      // 传了 request，better-auth 就默认直接返回 Response，出错也不抛
+      asResponse: false,
       returnHeaders: true,
       returnStatus: true,
     })

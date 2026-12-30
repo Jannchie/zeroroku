@@ -48,6 +48,10 @@ export const auth = betterAuth({
     schema,
   }),
   advanced: {
+    ipAddress: {
+      // X-Forwarded-For 里多于一个地址时 better-auth 认不出 IP，所有人会共用一份限流额度。CF-Connecting-IP 由 Cloudflare 写入，总是一个
+      ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'],
+    },
     database: {
       // `user.id` is a bigserial column, so the database owns id generation.
       generateId: 'serial',
