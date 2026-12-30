@@ -4,7 +4,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const { data, error } = await authClient.useSession(useFetch)
 
   if (error.value || !data.value?.user) {
-    const redirectTarget = encodeURIComponent(to.fullPath)
-    return navigateTo(`/login?redirect=${redirectTarget}`)
+    return navigateTo(loginLink(to.fullPath))
   }
 })

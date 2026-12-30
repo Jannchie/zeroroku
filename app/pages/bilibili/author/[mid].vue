@@ -189,7 +189,7 @@ watch(author, (item) => {
       <RButton v-if="user" variant="primary" :loading="isObserving" :disabled="!canObserve" @click="observe(mid)">
         观测 · {{ observeCost }} 积分
       </RButton>
-      <NuxtLink v-else :to="`/login?redirect=${encodeURIComponent(route.fullPath)}`" class="btn">
+      <NuxtLink v-else :to="loginLink(route.fullPath)" class="btn">
         登录后观测
       </NuxtLink>
     </template>

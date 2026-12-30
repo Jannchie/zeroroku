@@ -35,7 +35,6 @@ const meTabs = computed(() => [
   { label: '安全', to: '/me/security' },
   ...(isAdminUid(user.value?.id) ? [{ label: '徽章发放', to: '/me/badges' }] : []),
 ])
-const loginLink = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
 
 watch(
   () => user.value?.name,
@@ -141,7 +140,7 @@ async function updateName() {
     </template>
 
     <AppEmptyState v-if="!user" icon="i-jannchie-user-circle" title="当前未登录">
-      <NuxtLink :to="loginLink" class="btn btn--primary">
+      <NuxtLink :to="loginLink(route.fullPath)" class="btn btn--primary">
         登录
       </NuxtLink>
     </AppEmptyState>

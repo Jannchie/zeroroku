@@ -74,3 +74,8 @@ export function isNavItemActive(item: NavItem, path: string): boolean {
   }
   return item.prefixes?.some(prefix => path.startsWith(prefix)) ?? false
 }
+
+/** 登录页地址，登录完回到 path */
+export function loginLink(path: string): string {
+  return `/login?redirect=${encodeURIComponent(path)}`
+}

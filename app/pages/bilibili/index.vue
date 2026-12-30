@@ -185,7 +185,7 @@ async function observeAuthor(): Promise<void> {
         <RButton v-if="user" type="submit" :loading="isObserving" :disabled="observeMid.trim().length === 0">
           观测
         </RButton>
-        <NuxtLink v-else to="/login?redirect=/bilibili" class="btn">
+        <NuxtLink v-else :to="loginLink('/bilibili')" class="btn">
           登录后观测
         </NuxtLink>
       </form>
