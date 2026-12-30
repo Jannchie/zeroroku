@@ -1,13 +1,12 @@
 import { sql } from 'drizzle-orm'
 import { createError, readBody } from 'h3'
 import { comments } from '~~/drizzle/schema'
-import { auth } from '~~/lib/auth'
 import { db } from '~~/server/index'
 import { COMMENT_COST, COMMENT_EXP, type CreditChange } from '~~/lib/credit'
 import { chinaDate } from '~~/lib/china-date'
 import { listCommentCards, MAX_COMMENT_CARDS, MAX_COMMENT_LENGTH, normalizeCommentCards } from '~~/lib/comment-cards'
 import { applyCreditChange } from '~~/server/utils/credit'
-import { parseUserId } from '~~/server/utils/parsers'
+import { requireUserId } from '~~/server/utils/request'
 import { getTableIdentifier } from '~~/server/utils/table'
 
 interface CreateCommentBody {
@@ -85,13 +84,7 @@ function normalizeId(value: unknown): string | null {
 }
 
 export default defineEventHandler(async (event): Promise<{ ok: boolean, id: string, creditChange: CreditChange }> => {
-  const session = await auth.api.getSession({
-    headers: event.headers,
-  })
-  const userId = parseUserId(session?.user?.id)
-  if (!userId) {
-    throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
-  }
+  const userId = await requireUserId(event)
 
   const body = await readBody<CreateCommentBody>(event) ?? {}
   const path = normalizePath(body.path)

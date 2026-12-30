@@ -1,11 +1,9 @@
 import { sql } from 'drizzle-orm'
-import { createError, getRouterParam } from 'h3'
 import { authorFansSchedules, authorInfoSchedules, authorVideoSchedules } from '~~/drizzle/schema'
-import { auth } from '~~/lib/auth'
 import { type CreditChange, OBSERVE_COST, OBSERVE_EXP } from '~~/lib/credit'
 import { db } from '~~/server/index'
 import { applyCreditChange } from '~~/server/utils/credit'
-import { parseUnsignedBigInt, parseUserId } from '~~/server/utils/parsers'
+import { requireMid, requireUserId } from '~~/server/utils/request'
 import { getTableIdentifier } from '~~/server/utils/table'
 
 interface ObserveResponse {
@@ -15,25 +13,8 @@ interface ObserveResponse {
 
 
 export default defineEventHandler(async (event): Promise<ObserveResponse> => {
-  const session = await auth.api.getSession({
-    headers: event.headers,
-  })
-  const userId = parseUserId(session?.user?.id)
-  if (!userId) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: '未登录。',
-    })
-  }
-
-  const midParam = getRouterParam(event, 'mid')
-  const numericMid = parseUnsignedBigInt(midParam)
-  if (numericMid === null) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: '无效的 MID。',
-    })
-  }
+  const userId = await requireUserId(event)
+  const numericMid = requireMid(event)
 
   const now = new Date()
   const priorityTime = new Date(0)

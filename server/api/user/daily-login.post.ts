@@ -1,12 +1,10 @@
 import { sql } from 'drizzle-orm'
-import { createError } from 'h3'
-import { auth } from '~~/lib/auth'
 import { checkIns } from '~~/lib/database/auth-schema'
 import { db } from '~~/server/index'
 import { chinaDate } from '~~/lib/china-date'
 import { type CreditChange, DAILY_EXP, DAILY_RESET_HOUR, DAILY_REWARD } from '~~/lib/credit'
 import { applyCreditChange } from '~~/server/utils/credit'
-import { parseUserId } from '~~/server/utils/parsers'
+import { requireUserId } from '~~/server/utils/request'
 
 interface DailyLoginResponse {
   dayKey: string
@@ -24,17 +22,7 @@ function getRewardDayStart(dayKey: string): Date {
 }
 
 export default defineEventHandler(async (event): Promise<DailyLoginResponse> => {
-  const session = await auth.api.getSession({
-    headers: event.headers,
-  })
-  const userId = parseUserId(session?.user?.id)
-
-  if (!userId) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Unauthorized.',
-    })
-  }
+  const userId = await requireUserId(event)
 
   const now = new Date()
   const dayKey = getRewardDayKey(now)

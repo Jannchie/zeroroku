@@ -1,10 +1,9 @@
 import { sql } from 'drizzle-orm'
-import { createError, getRouterParam } from 'h3'
 import { TOP_FOLLOWERS_LIMIT } from '~~/lib/author-connection'
 import { db } from '~~/server/index'
 import { type AuthorItem, type AuthorItemRow, toAuthorItem } from '~~/server/utils/author-item'
-import { parseUnsignedBigInt } from '~~/server/utils/parsers'
 import { enforceIpRateLimit } from '~~/server/utils/rate-limit'
+import { requireMid } from '~~/server/utils/request'
 import { createSwrCache } from '~~/server/utils/swr-cache'
 
 // 关注列表 7 天才采完一轮，缓存一天不损失什么
@@ -30,10 +29,7 @@ const getTopFollowers = createSwrCache<AuthorItem[]>(CACHE_TTL_MS, async (mid) =
 }, CACHE_ENTRIES)
 
 export default defineEventHandler(async (event): Promise<{ items: AuthorItem[] }> => {
-  const mid = parseUnsignedBigInt(getRouterParam(event, 'mid'))
-  if (mid === null) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid mid.' })
-  }
+  const mid = requireMid(event)
   await enforceIpRateLimit(event, 'top-followers', 60, 60_000)
   return { items: await getTopFollowers(mid.toString()) }
 })
