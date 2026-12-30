@@ -185,6 +185,7 @@ watch(author, (item) => {
       </a>
     </template>
     <template #actions>
+      <BilibiliFollowButton v-if="author" :mid="mid" />
       <RButton v-if="user" variant="primary" :loading="isObserving" :disabled="!canObserve" @click="observe(mid)">
         观测 · {{ observeCost }} 积分
       </RButton>

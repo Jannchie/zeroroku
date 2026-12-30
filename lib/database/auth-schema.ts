@@ -58,6 +58,17 @@ export const userBadges = pgTable('user_badges', {
   primaryKey({ columns: [table.userId, table.badge] }),
 ])
 
+// 用户在本站关注的 UP 主；B 站上的关注关系在 author_follows
+export const userFollows = pgTable('user_follows', {
+  userId: bigint('user_id', { mode: 'number' })
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  mid: bigint('mid', { mode: 'bigint' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  primaryKey({ columns: [table.userId, table.mid] }),
+])
+
 export const session = pgTable('session', {
   id: text('id').primaryKey().default(textId),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),

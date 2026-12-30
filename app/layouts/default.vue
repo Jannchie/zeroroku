@@ -10,6 +10,7 @@ const sidebar = useSidebar()
 const route = useLiveRoute()
 const router = useRouter()
 const nuxtApp = useNuxtApp()
+const { setFollowOwner } = useFollows()
 
 useHead({
   script: [{ key: 'zr-shell-boot', innerHTML: shellBootScript, tagPosition: 'head' }],
@@ -67,6 +68,7 @@ onMounted(() => {
       rememberAuth(Boolean(id))
     }
   }, { immediate: true })
+  watch(userId, id => setFollowOwner(id ? String(id) : null), { immediate: true })
   watch(userId, async (id) => {
     if (!id || lastDailyLoginUserId === id) {
       lastDailyLoginUserId = id

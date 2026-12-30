@@ -92,6 +92,13 @@
       "when": 1798506000000,
       "tag": "0012_drop-author-search-mv-mid",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798635600000,
+      "tag": "0013_user-follows",
+      "breakpoints": true
     }
   ]
 }

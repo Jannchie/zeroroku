@@ -5,7 +5,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <LegalArticle title="隐私政策" updated-at="2026-12-27">
+  <LegalArticle title="隐私政策" updated-at="2026-12-30">
     <p>
       本政策说明 ZeroRoku（zeroroku.com，以下简称「本站」）在你使用时会收集哪些信息、如何使用和保护这些信息，以及你拥有的权利。
       本站由个人开发者 Jannchie（见齐）以 Jannchie Studio 的名义运营，是这些信息的处理者。
@@ -17,6 +17,7 @@ useSeoMeta({
       <li>注册信息：用户名、邮箱地址、密码。密码只以单向加密（bcrypt）后的形式保存，我们无法看到原始密码。</li>
       <li>GitHub 登录：如果你用 GitHub 登录，我们会从 GitHub 获得你的账户 ID、名称、邮箱和头像，以及登录所需的授权凭据。</li>
       <li>你发表的评论内容。</li>
+      <li>你在本站关注的 UP 主，只有你自己能看到。</li>
     </ul>
     <p><strong>使用过程中产生的信息</strong></p>
     <ul>

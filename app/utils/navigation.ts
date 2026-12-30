@@ -28,6 +28,7 @@ export const navGroups: NavGroup[] = [
     label: '哔哩哔哩',
     items: [
       { label: 'UP 主', to: '/bilibili', icon: 'i-jannchie-users', prefixes: ['/bilibili/author/'], keywords: 'bilibili 搜索 观测 up' },
+      { label: '我的关注', to: '/bilibili/follows', icon: 'i-jannchie-user-check', keywords: '关注 收藏 follow' },
       { label: '粉丝总榜', to: '/bilibili/rank', icon: 'i-jannchie-trophy', match: ['/bilibili/rank', '/bilibili/rank/fans/desc'], keywords: '排行 粉丝 总榜' },
       { label: '涨粉榜', to: '/bilibili/rank/rate7/desc', icon: 'i-jannchie-trending-up', match: ['/bilibili/rank/rate7/desc', '/bilibili/rank/rate1/desc'], keywords: '排行 涨粉 增长' },
       { label: '掉粉榜', to: '/bilibili/rank/rate7/asc', icon: 'i-jannchie-trending-down', match: ['/bilibili/rank/rate7/asc', '/bilibili/rank/rate1/asc'], keywords: '排行 掉粉 流失' },
