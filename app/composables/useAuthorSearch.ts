@@ -6,7 +6,7 @@ export interface AuthorSearchItem extends AuthorRef {
 
 const SEARCH_DEBOUNCE = 300
 
-// 边输边搜 UP 主：输入停顿后才发请求，过期的响应丢掉。命令面板和评论的数据卡片选择共用
+// 边输边搜 UP 主：输入停顿后才发请求，过期的响应丢掉。命令面板和各处的 UP 主选择框共用
 export function useAuthorSearch(query: Ref<string>, limit: number) {
   const authors = ref<AuthorSearchItem[]>([])
   const isSearching = ref(false)

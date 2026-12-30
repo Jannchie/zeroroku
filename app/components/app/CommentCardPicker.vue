@@ -22,6 +22,7 @@ function insert(mid: string): void {
   <!-- 就地展开，不用 RPopover：日期选择自己是弹层，套在弹层里点日历会把外层一起关掉 -->
   <div class="grid gap-2" @keydown.esc.stop.prevent="emit('close')">
     <RDatePicker v-model="date" label="数据日期" :max="today" locale="zh-CN" wide />
-    <BilibiliAuthorPicker v-model="query" label="搜索 UP 主" placeholder="UP 主昵称或 MID" autofocus @select="insert" />
+    <!-- 面板在评论表单里，回车不能把评论发出去 -->
+    <BilibiliAuthorPicker v-model="query" label="搜索 UP 主" placeholder="UP 主昵称或 MID" autofocus auto-highlight @select="insert" @keydown.enter.prevent />
   </div>
 </template>

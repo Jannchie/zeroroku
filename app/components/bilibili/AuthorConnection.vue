@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { RButton } from '@roku-ui/vue'
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 // UP 主页的「互关距离」：选另一位 UP 主，选中的写进 ?with=，链接可以直接分享
 const props = defineProps<{ mid: string }>()
 
 const route = useRoute()
 const router = useRouter()
-const { recentAuthors } = useRecentAuthors()
 const other = computed(() => {
   const value = String(route.query.with ?? '')
   return /^\d+$/.test(value) && value !== props.mid ? value : ''
@@ -35,7 +34,8 @@ function select(mid: string | undefined): void {
       class="max-w-md"
       label="搜索另一位 UP 主"
       placeholder="另一位 UP 主的昵称或 MID"
-      :suggestions="recentAuthors"
+      recent
+      auto-highlight
       :exclude="mid"
       @select="select"
     />
