@@ -133,6 +133,7 @@ export default defineNuxtConfig({
     url: process.env.NUXT_PUBLIC_SITE_URL ?? 'https://zeroroku.com',
     name: 'ZeroRoku · 06数据观测站',
     description: 'ZeroRoku 06数据观测站',
+    defaultLocale: 'zh-CN',
   },
   sitemap: {
     sitemapName: 'sitemap.xml',
