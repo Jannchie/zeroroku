@@ -2,7 +2,7 @@
 import type { RankRow } from '~/components/app/RankList.vue'
 import { RButton } from '@roku-ui/vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
 
 interface AuthorSearchItem extends AuthorRef {

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { RButton, RDialog, RSegmented, useMediaQuery } from '@roku-ui/vue'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 
 // 评论与赞助者。窗口够宽时停靠在页面右边（可收起），否则是右侧抽屉，手机上从底部升起
-const route = useRoute()
+const route = useLiveRoute()
 const { panelTab, panelDrawerOpen, setPanelOpen } = useAppShell()
 const { showSponsorsSidebar } = useSponsorSidebar()
 const isPhone = useMediaQuery('(max-width: 767.98px)')

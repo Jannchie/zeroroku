@@ -14,6 +14,15 @@
     "node": true,
     "es2026": true
   },
+  "rules": {
+    "no-restricted-imports": ["error", {
+      "paths": [{
+        "name": "vue-router",
+        "importNames": ["useRoute"],
+        "message": "页面里用自动导入的 useRoute，外壳用 useLiveRoute。vue-router 的 useRoute 会在旧页面离开前就变成新地址。"
+      }]
+    }]
+  },
   "ignorePatterns": [
     ".nuxt/**",
     ".output/**",

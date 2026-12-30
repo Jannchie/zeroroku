@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { RButton, RPagination, RSegmented } from '@roku-ui/vue'
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { formatDateTime } from '~~/lib/formatDateTime'
 
@@ -166,7 +165,7 @@ useSeoMeta({
 const { rememberAuthor } = useRecentAuthors()
 watch(author, (item) => {
   if (item && import.meta.client) {
-    rememberAuthor({ mid: mid.value, name: item.name, face: item.face })
+    rememberAuthor({ mid: item.mid, name: item.name, face: item.face })
   }
 }, { immediate: true })
 </script>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { RankRow } from '~/components/app/RankList.vue'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 
 // 粉丝总榜与涨跌榜共用的页面。榜单切换就是换地址，可以直接分享
 interface FansRankingItem extends AuthorRef {

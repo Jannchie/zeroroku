@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { RankRow } from '~/components/app/RankList.vue'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 
 interface LiveRankItem {
   roomId: string

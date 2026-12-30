@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RButton } from '@roku-ui/vue'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { buildLoginPath, buildVerificationCallbackUrl, buildVerifyEmailPath, resolveRedirectPath } from '~~/lib/auth-links'
 

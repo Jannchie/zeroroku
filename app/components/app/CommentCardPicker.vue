@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { RDatePicker } from '@roku-ui/vue'
 import { ref } from 'vue'
-import { useRoute } from 'vue-router'
 import { chinaDate } from '~~/lib/china-date'
 import { formatCardToken } from '~~/lib/comment-cards'
 
 // 选日期和 UP 主，点一下就把 [[UID:日期]] 交给输入框
 const emit = defineEmits<{ insert: [token: string], close: [] }>()
 
-const route = useRoute()
+const route = useLiveRoute()
 const today = chinaDate()
 const date = ref<string | null>(today)
 // 在 UP 主页打开时，先填好这位 UP 主

@@ -2,14 +2,13 @@
 import type { MenuItem } from '@roku-ui/vue'
 import { RButton, RSidebar, useMenu, useScheme, vTooltip } from '@roku-ui/vue'
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
 import { authClient } from '~~/lib/client'
 import { isNavItemActive, navFooterItems, navGroups } from '~/utils/navigation'
 
 // 侧栏：品牌与在线人数、导航、最近访问，底部是账号。桌面可以收成一列图标，手机上是抽屉
 const RECENT_LIMIT = 6
 
-const route = useRoute()
+const route = useLiveRoute()
 const menu = useMenu()
 const session = authClient.useSession()
 const { mode, cycle } = useScheme()

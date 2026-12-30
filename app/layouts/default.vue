@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useHotkey, useSidebar } from '@roku-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { authClient } from '~~/lib/client'
 
 const session = authClient.useSession()
 const { panelDrawerOpen, paletteOpen, showComments } = useAppShell()
 const sidebar = useSidebar()
-const route = useRoute()
+const route = useLiveRoute()
 const router = useRouter()
 const nuxtApp = useNuxtApp()
 

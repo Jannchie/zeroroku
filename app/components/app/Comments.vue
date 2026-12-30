@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { RButton, RTime, useAutosize } from '@roku-ui/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import type { BadgeKey } from '~~/lib/badges'
 import { buildLoginPath } from '~~/lib/auth-links'
 import { authClient } from '~~/lib/client'
@@ -35,7 +34,7 @@ interface CommentsResponse {
 
 const COMMENT_LIMIT = 30
 
-const route = useRoute()
+const route = useLiveRoute()
 const session = authClient.useSession()
 const isHydrated = ref(false)
 const path = computed(() => route.path || '/')
