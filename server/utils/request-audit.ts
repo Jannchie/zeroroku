@@ -2,7 +2,8 @@ import type { H3Event } from 'h3'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
-import { getMethod, getRequestIP, getRequestPath } from 'h3'
+import { getMethod, getRequestPath } from 'h3'
+import { resolveClientIp } from '~~/server/utils/client-ip'
 import { parsePositiveInt } from '~~/server/utils/parsers'
 
 interface RequestAuditEntry {
@@ -184,7 +185,7 @@ async function persistSnapshot(snapshot: RequestAuditSnapshot): Promise<void> {
 }
 
 export function recordRequestAudit(event: H3Event): void {
-  const ip = normalizeIp(getRequestIP(event, { xForwardedFor: true }))
+  const ip = normalizeIp(resolveClientIp(event))
   const now = Date.now()
   const method = getMethod(event)
   const requestPath = getRequestPath(event)

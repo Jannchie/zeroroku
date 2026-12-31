@@ -1,4 +1,10 @@
 changelog:
+  - version: 0.9.6
+    date: 2026-12-31
+    summary: 修复访客 IP 可以伪造的问题
+    entries:
+      - type: 修复
+        text: 访客 IP 改为读取 Cloudflare 提供的真实地址，伪造请求头不再能绕过封禁和访问频率限制。
   - version: 0.9.5
     date: 2026-12-30
     summary: 可以关注 UP 主，在「我的关注」里集中查看
