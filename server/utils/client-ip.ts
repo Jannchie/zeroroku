@@ -10,5 +10,5 @@ import { getRequestHeader, getRequestIP } from 'h3'
  * covers local development, where there is no proxy.
  */
 export function resolveClientIp(event: H3Event): string | undefined {
-  return getRequestHeader(event, 'cf-connecting-ip')?.trim() || getRequestIP(event)
+  return getRequestHeader(event, 'cf-connecting-ip') || getRequestIP(event)
 }

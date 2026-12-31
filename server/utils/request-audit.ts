@@ -67,26 +67,9 @@ function normalizeIp(ip: string | undefined): string {
     return 'unknown'
   }
 
-  let normalizedIp = ip.trim()
-  if (!normalizedIp) {
-    return 'unknown'
-  }
-
-  if (normalizedIp.startsWith(IPV4_MAPPED_IPV6_PREFIX)) {
-    normalizedIp = normalizedIp.slice(IPV4_MAPPED_IPV6_PREFIX.length)
-  }
-
-  const bracketedIpv6Match = normalizedIp.match(/^\[([^[\]]+)\](?::\d+)?$/)
-  if (bracketedIpv6Match) {
-    normalizedIp = bracketedIpv6Match[1] ?? normalizedIp
-  }
-
-  const ipv4WithPortMatch = normalizedIp.match(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/)
-  if (ipv4WithPortMatch) {
-    normalizedIp = ipv4WithPortMatch[1] ?? normalizedIp
-  }
-
-  return normalizedIp.toLowerCase()
+  return ip.startsWith(IPV4_MAPPED_IPV6_PREFIX)
+    ? ip.slice(IPV4_MAPPED_IPV6_PREFIX.length)
+    : ip
 }
 
 function markFlushPending(): void {
